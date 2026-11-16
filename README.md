@@ -63,8 +63,7 @@ skill activation must be checked in a new session.
 [data-viz-plots]: https://github.com/Microck/ordinary-claude-skills/tree/main/skills_all/data-viz-plots
 
 `uv sync` installs the local project package in editable mode, so changes under
-`src/` take effect without reinstalling. This also applies after renaming the
-project during `/init-project`.
+`src/` take effect without reinstalling.
 
 Create a `.env` file in the repo root for secrets and local settings (e.g. your W&B API key). It is gitignored and
 loaded by `load_env_vars` in `cli/utils/utils.sh`.
@@ -108,8 +107,8 @@ settings disable them.
 1. **CI** (`.github/workflows/ci.yml`) runs on pull requests to `main`,
    and pushes to `main`. It checks lint, formatting, and tests with branch
    coverage. CI uploads the coverage report to Codecov with GitHub OIDC
-   authentication; no `CODECOV_TOKEN` secret is required. `/init-project`
-   follows the [Codecov setup guide](docs/codecov.md) to connect the new
+   authentication; no `CODECOV_TOKEN` secret is required. The
+   [Codecov setup guide](docs/codecov.md) explains how to connect the
    repository and verify its first upload. Account authorization can
    require a repository owner or organization administrator. Upload
    failures do not fail CI.
@@ -125,7 +124,7 @@ Local coverage at setup: 73% (branch coverage, `src/` only). Codecov
 connection is pending until the first CI run uploads coverage.
 
 Both workflows install dependencies from the committed `uv.lock`. Coverage and
-mutation testing target `src/`, so package renaming with `/init-project`
+mutation testing target `src/`, so package renaming
 does not require workflow changes. Mutation testing restores the `mutants`
 cache for the current commit, with a fallback to previous mutation caches.
 
@@ -279,7 +278,7 @@ repository. Template files alone do not configure GitHub settings.
    requires a PR and the `ci` status check, and blocks force pushes and
    deletion. The first CI run must report the check before you select it.
    Or import the template's ruleset: run `gh api repos/OWNER/REPO/rulesets --method POST
-   --input .github/rulesets/protect-main.json`. `/init-project` offers to run it.
+   --input .github/rulesets/protect-main.json`. 
    GitHub does not copy rulesets from a template.
 3. Confirm that **Actions** shows the `ci` check on a test PR. Verify the
    repository's merge settings and required checks before merging.
