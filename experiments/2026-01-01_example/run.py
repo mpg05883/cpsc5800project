@@ -19,8 +19,8 @@ import wandb
 from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
 
-from ggl.utils.path import resolve_results_dir
-from ggl.utils.wandb import create_slurm_config, init_run
+from cpsc5800project.utils.path import resolve_results_dir
+from cpsc5800project.utils.wandb import create_slurm_config, init_run
 
 
 def build_dummy_dataset(

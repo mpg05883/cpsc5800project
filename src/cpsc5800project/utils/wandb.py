@@ -9,7 +9,7 @@ import wandb
 from dotenv import load_dotenv
 from wandb import Run
 
-from ggl.utils.path import resolve_dotenv_file
+from cpsc5800project.utils.path import resolve_dotenv_file
 
 logger = logging.getLogger(__name__)
 

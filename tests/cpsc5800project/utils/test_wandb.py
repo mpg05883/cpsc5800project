@@ -3,7 +3,7 @@ from argparse import Namespace
 
 import pytest
 
-from ggl.utils.wandb import init_run
+from cpsc5800project.utils.wandb import init_run
 
 
 @pytest.fixture(autouse=True)
@@ -25,9 +25,10 @@ def init_calls(monkeypatch, tmp_path):
         calls.append(kwargs)
         return kwargs
 
-    monkeypatch.setattr("ggl.utils.wandb.wandb.init", fake_init)
+    monkeypatch.setattr("cpsc5800project.utils.wandb.wandb.init", fake_init)
     monkeypatch.setattr(
-        "ggl.utils.wandb.resolve_dotenv_file", lambda: tmp_path / ".env"
+        "cpsc5800project.utils.wandb.resolve_dotenv_file",
+        lambda: tmp_path / ".env",
     )
     return calls
 
@@ -156,9 +157,12 @@ class TestInitRunFailure:
                 raise RuntimeError("no network")
             return kwargs
 
-        monkeypatch.setattr("ggl.utils.wandb.wandb.init", failing_init)
         monkeypatch.setattr(
-            "ggl.utils.wandb.resolve_dotenv_file", lambda: tmp_path / ".env"
+            "cpsc5800project.utils.wandb.wandb.init", failing_init
+        )
+        monkeypatch.setattr(
+            "cpsc5800project.utils.wandb.resolve_dotenv_file",
+            lambda: tmp_path / ".env",
         )
 
         run = init_run(

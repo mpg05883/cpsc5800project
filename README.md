@@ -1,52 +1,19 @@
-# ggl
+# cpsc5800project
 
 <!-- project-badges:start -->
-[![CI](https://github.com/mpg05883/ggl-project/actions/workflows/ci.yml/badge.svg)](https://github.com/mpg05883/ggl-project/actions/workflows/ci.yml)
-[![codecov](https://codecov.io/gh/mpg05883/ggl-project/graph/badge.svg)](https://codecov.io/gh/mpg05883/ggl-project)
+[![CI](https://github.com/mpg05883/cpsc5800project/actions/workflows/ci.yml/badge.svg)](https://github.com/mpg05883/cpsc5800project/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/mpg05883/cpsc5800project/graph/badge.svg?token=prY1W76Ugy)](https://codecov.io/gh/mpg05883/cpsc5800project)
 <!-- project-badges:end -->
 
-> [!IMPORTANT]
-> **Just created a repo from this template? Run `/init-project` first.**
-> Open Claude Code in the repo root and run `/init-project` before doing anything else below. It fills in
-> `AGENTS.md` and this README, renames the placeholder `ggl` to your project name, and checks that the environment,
-> linter and tests work.
+Course project for CPSC 5800. This repo holds research code, experiments and notes for the class project. The data is the [GQA dataset](https://cs.stanford.edu/people/dorarad/gqa/download.html), which is not downloaded yet.
 
-TODO: one-paragraph description of the project (what it studies, the data, the main components).
-
-TODO: where this project runs (cluster name, or local only). Package management is done with
+The project runs locally and on the `bouchet` cluster. Package management is done with
 [uv](https://docs.astral.sh/uv/).
 
-## Starting a New Project
-
-*Template-only section. Delete it once the project is initialized.*
-
-1. Click **"Use this template"** on GitHub to create your repo, then clone it:
-
-   ```bash
-   git clone git@github.com:<your-username>/<your-project>.git
-   cd <your-project>
-   ```
-
-2. **Run `/init-project` in Claude Code.** This is the first step. It asks about your project (name, data, where it
-   runs, tracker, gotchas), fills in the `TODO:` items in `AGENTS.md` and this README, sets `#SBATCH --mail-user=`,
-   renames `ggl` everywhere (package, imports, `pyproject.toml`, scripts), then runs `uv sync`, `ruff`
-   and `pytest`. It also configures Codecov coverage uploads and checks
-   whether the new repository is connected to Codecov. It updates the CI
-   and Codecov badges beneath the README title for the new GitHub repository.
-3. Continue with [Setup](#setup).
-
-Without Claude Code, find every place to rename by hand with:
-
-```bash
-grep -rIlw ggl . --exclude-dir=.git --exclude-dir=.venv --exclude-dir=worktrees --exclude=uv.lock
-```
-
-You will also need to fill in the `TODO:` items in `AGENTS.md` and this README, and set `#SBATCH --mail-user=` in the
-`cli/` scripts.
 
 ## Setup
 
-Assumes `/init-project` has been run. Run all commands from the repo root.
+Run all commands from the repo root.
 
 ```bash
 ./cli/utils/build_environment.sh    # install uv (if needed) and create .venv
@@ -96,8 +63,7 @@ skill activation must be checked in a new session.
 [data-viz-plots]: https://github.com/Microck/ordinary-claude-skills/tree/main/skills_all/data-viz-plots
 
 `uv sync` installs the local project package in editable mode, so changes under
-`src/` take effect without reinstalling. This also applies after renaming the
-project during `/init-project`.
+`src/` take effect without reinstalling.
 
 Create a `.env` file in the repo root for secrets and local settings (e.g. your W&B API key). It is gitignored and
 loaded by `load_env_vars` in `cli/utils/utils.sh`.
@@ -141,8 +107,8 @@ settings disable them.
 1. **CI** (`.github/workflows/ci.yml`) runs on pull requests to `main`,
    and pushes to `main`. It checks lint, formatting, and tests with branch
    coverage. CI uploads the coverage report to Codecov with GitHub OIDC
-   authentication; no `CODECOV_TOKEN` secret is required. `/init-project`
-   follows the [Codecov setup guide](docs/codecov.md) to connect the new
+   authentication; no `CODECOV_TOKEN` secret is required. The
+   [Codecov setup guide](docs/codecov.md) explains how to connect the
    repository and verify its first upload. Account authorization can
    require a repository owner or organization administrator. Upload
    failures do not fail CI.
@@ -153,8 +119,12 @@ settings disable them.
    the job. Read the run summary or download the `mutmut-results` artifact
    for the results.
 
+Codecov dashboard: https://app.codecov.io/gh/mpg05883/cpsc5800project.
+Local coverage at setup: 73% (branch coverage, `src/` only). Codecov
+connection is pending until the first CI run uploads coverage.
+
 Both workflows install dependencies from the committed `uv.lock`. Coverage and
-mutation testing target `src/`, so package renaming with `/init-project`
+mutation testing target `src/`, so package renaming
 does not require workflow changes. Mutation testing restores the `mutants`
 cache for the current commit, with a fallback to previous mutation caches.
 
@@ -182,7 +152,7 @@ GitHub settings; template files do not enable those rules automatically.
 ## Project Structure
 
 ```text
-src/ggl/           # Reusable library code
+src/cpsc5800project/           # Reusable library code
 tests/             # pytest; mirrors src/
 experiments/       # One date-prefixed folder per experiment, plus an index README
 cli/               # bash/sbatch scripts: per experiment, plus utils/ (setup, data download, interactive nodes)
@@ -308,7 +278,7 @@ repository. Template files alone do not configure GitHub settings.
    requires a PR and the `ci` status check, and blocks force pushes and
    deletion. The first CI run must report the check before you select it.
    Or import the template's ruleset: run `gh api repos/OWNER/REPO/rulesets --method POST
-   --input .github/rulesets/protect-main.json`. `/init-project` offers to run it.
+   --input .github/rulesets/protect-main.json`. 
    GitHub does not copy rulesets from a template.
 3. Confirm that **Actions** shows the `ci` check on a test PR. Verify the
    repository's merge settings and required checks before merging.
@@ -389,8 +359,6 @@ disable it manually:
 ```bash
 export WANDB_MODE=disabled
 ```
-
-TODO: if this project uses a different tracker, or none, update this section.
 
 For hyperparameter tuning, see [`docs/hyperparameter_tuning.md`](docs/hyperparameter_tuning.md).
 

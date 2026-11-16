@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from ggl.utils import path
-from ggl.utils.path import (
+from cpsc5800project.utils import path
+from cpsc5800project.utils.path import (
     resolve_data_dir,
     resolve_dotenv_file,
     resolve_results_dir,
@@ -26,7 +26,7 @@ class TestResolveRootDir:
     def test_is_repo_root(self):
         root = resolve_root_dir()
         assert (root / "pyproject.toml").is_file()
-        assert (root / "src" / "ggl").is_dir()
+        assert (root / "src" / "cpsc5800project").is_dir()
 
     def test_contains_this_test_file(self):
         assert Path(__file__).resolve().is_relative_to(resolve_root_dir())
