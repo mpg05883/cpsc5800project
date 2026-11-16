@@ -1,12 +1,9 @@
-# ggl — Agent Instructions
-
-If this file still contains `TODO:` placeholders, tell the user to run `/init-project`; don't ask about them yourself.
+# cpsc5800project — Agent Instructions
 
 ## Project overview
 
-TODO: 2-4 lines on what this project is, the data, and the main components.
-
-TODO: run /init-project to fill in this file and rename "ggl" (the placeholder project name) to the real one.
+Course project for CPSC 5800. This repo holds research code, experiments and notes for the class project.
+The data is the GQA dataset (https://cs.stanford.edu/people/dorarad/gqa/download.html). It is not downloaded yet.
 
 Commands, setup and directory structure are in `README.md`. This file holds the rules and context that aren't obvious
 from the code.
@@ -75,18 +72,16 @@ code comments, and commit messages follow the project conventions.
 
 ## Never do
 
-Rules marked *(default)* are template defaults that `/init-project` confirms; the others are always on.
-
 - Never commit `.env`.
 - Don't delete `results/` or `done.done` files.
 - Add dependencies with `uv add`, not by hand-editing `pyproject.toml`. Commit `uv.lock`.
-- *(default)* **NEVER modify anything in the repo-root `data/` directory.** Don't create, edit, move, rename or delete
+- **NEVER modify anything in the repo-root `data/` directory.** Don't create, edit, move, rename or delete
   files there, and don't run commands that write into it (including re-running download or preprocessing scripts)
   unless the user explicitly asks. This covers only the root-level `data/`, not paths like `src/**/data/` or
   `experiments/*/results/`. Exception: `cli/utils/download_dataset.sh` (and any future script that writes into `data/`)
   may run only when the user explicitly asks.
-- *(default)* Confirm before any real (non-dev, `--real`) run that logs to the experiment tracker.
-- *(default)* Do NOT read files in `notes/discussions/` unless explicitly requested (private meeting notes). The rest
+- Confirm before any real (non-dev, `--real`) run that logs to the experiment tracker.
+- Do NOT read files in `notes/discussions/` unless explicitly requested (private meeting notes). The rest
   of `notes/` is shared context and fine to read.
 
 ## Clarify before acting
@@ -114,11 +109,11 @@ data or experiments are affected.
   `uv add --dev <package>`. mutmut runs on Linux or WSL, not native Windows.
 - Secrets and local settings live in `.env` (gitignored), loaded by `load_env_vars` in `cli/utils/utils.sh`.
 - `.claude/settings.json` runs `ruff format` automatically after every edit, so don't run it again by hand.
-- Compute: TODO: where this project runs (cluster name, or "local only"). For cluster-specific notes, read
+- Compute: runs locally and on the `bouchet` cluster. For cluster-specific notes, read
   `~/.claude/clusters/<cluster>.md` if it exists. Partition, account and resource defaults are set in the header of
   each `cli/` script (the interactive launchers also read `PARTITION` and `ACCOUNT` env vars).
-- Outputs: TODO: where results, checkpoints and large outputs are stored (use persistent storage, not purgeable
-  scratch space, for anything you need to keep).
+- Outputs: results, checkpoints and large outputs go under each experiment's folder, for example
+  `experiments/<experiment>/results/`.
 
 ## Cluster rules
 
@@ -140,11 +135,11 @@ Skip this section if the project is local only.
 - Use explicit section names in Markdown, such as `Decision 1` or
   `Stop Point 1`. Avoid ambiguous one-letter labels such as `D1` and `S1`.
   Keep established technical abbreviations such as MAE and AUC.
-- Don't rewrite old experiments; start a new folder. Bug fixes to old experiments are allowed *(default)*.
-- Reusable code goes in `src/ggl/`; runnable scripts use argparse. TODO: add a `scripts/` dir if the project needs one.
+- Don't rewrite old experiments; start a new folder. Bug fixes to old experiments are allowed.
+- Reusable code goes in `src/cpsc5800project/`; runnable scripts use argparse.
 - sbatch scripts for an experiment go in `cli/<experiment>/` and source `cli/utils/utils.sh`. Logs go under
   `experiments/<experiment>/logs/`, plus a `done.done` marker written via `get_done_file`.
-- Tests mirror `src/` (`src/ggl/utils/wandb.py` is tested in `tests/ggl/utils/test_wandb.py`).
+- Tests mirror `src/` (`src/cpsc5800project/utils/wandb.py` is tested in `tests/cpsc5800project/utils/test_wandb.py`).
 - Keep shared fakes and builders in `tests/helpers/` and reusable fixtures
   in `conftest.py`. Never import one test module from another.
 - Use `test_<name>_integration.py` for tests that combine modules. Avoid
@@ -154,8 +149,8 @@ Skip this section if the project is local only.
 - Code style: ruff, line length 79. Comments and docstrings must wrap at 79 characters; rewrap the text instead of
   shortening its meaning. This is enforced by ruff (E501, W505) and a PostToolUse hook
   (`.claude/hooks/check_line_length.py`); fix any hook violation before continuing.
-- Experiment tracking defaults to Weights & Biases (`--real` turns it on, otherwise it is `disabled`). TODO: if this
-  project uses a different tracker, or none, say so here and update `src/ggl/utils/wandb.py` and the `cli/` scripts.
+- Experiment tracking defaults to Weights & Biases (`--real` turns it on, otherwise it is `disabled`).
+  This project keeps Weights & Biases.
 - Before tuning hyperparameters or writing sweep/tuning scripts, read `docs/hyperparameter_tuning.md`.
 - Before designing an experiment or writing data-loading, preprocessing or model code, read `docs/datasets.md` (sources,
   splits, preprocessing) and `docs/models.md` (checkpoints, configs). Take splits from there; never re-derive or guess
@@ -209,8 +204,6 @@ Skip this section if the project is local only.
 5. Run it as a dev run first; use `--real` only after confirming with the user.
 
 ## Gotchas
-
-TODO: project-specific data-integrity rules. Examples to adapt or delete:
 
 - Never tune hyperparameters or choose checkpoints on the test split.
 - Fit preprocessing (scalers, tokenizers, normalization statistics) on training data only.

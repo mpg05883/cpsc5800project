@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "'C:\\Users\\Mike\\vscode\\ggl-project\\.codex\\hooks\\ruff-format.sh'"
+            "command": "'C:\\Users\\Mike\\vscode\\cpsc5800project\\.codex\\hooks\\ruff-format.sh'"
           }
         ]
       }

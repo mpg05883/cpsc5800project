@@ -1,52 +1,19 @@
-# ggl
+# cpsc5800project
 
 <!-- project-badges:start -->
-[![CI](https://github.com/mpg05883/ggl-project/actions/workflows/ci.yml/badge.svg)](https://github.com/mpg05883/ggl-project/actions/workflows/ci.yml)
-[![codecov](https://codecov.io/gh/mpg05883/ggl-project/graph/badge.svg)](https://codecov.io/gh/mpg05883/ggl-project)
+[![CI](https://github.com/mpg05883/cpsc5800project/actions/workflows/ci.yml/badge.svg)](https://github.com/mpg05883/cpsc5800project/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/mpg05883/cpsc5800project/graph/badge.svg?token=prY1W76Ugy)](https://codecov.io/gh/mpg05883/cpsc5800project)
 <!-- project-badges:end -->
 
-> [!IMPORTANT]
-> **Just created a repo from this template? Run `/init-project` first.**
-> Open Claude Code in the repo root and run `/init-project` before doing anything else below. It fills in
-> `AGENTS.md` and this README, renames the placeholder `ggl` to your project name, and checks that the environment,
-> linter and tests work.
+Course project for CPSC 5800. This repo holds research code, experiments and notes for the class project. The data is the [GQA dataset](https://cs.stanford.edu/people/dorarad/gqa/download.html), which is not downloaded yet.
 
-TODO: one-paragraph description of the project (what it studies, the data, the main components).
-
-TODO: where this project runs (cluster name, or local only). Package management is done with
+The project runs locally and on the `bouchet` cluster. Package management is done with
 [uv](https://docs.astral.sh/uv/).
 
-## Starting a New Project
-
-*Template-only section. Delete it once the project is initialized.*
-
-1. Click **"Use this template"** on GitHub to create your repo, then clone it:
-
-   ```bash
-   git clone git@github.com:<your-username>/<your-project>.git
-   cd <your-project>
-   ```
-
-2. **Run `/init-project` in Claude Code.** This is the first step. It asks about your project (name, data, where it
-   runs, tracker, gotchas), fills in the `TODO:` items in `AGENTS.md` and this README, sets `#SBATCH --mail-user=`,
-   renames `ggl` everywhere (package, imports, `pyproject.toml`, scripts), then runs `uv sync`, `ruff`
-   and `pytest`. It also configures Codecov coverage uploads and checks
-   whether the new repository is connected to Codecov. It updates the CI
-   and Codecov badges beneath the README title for the new GitHub repository.
-3. Continue with [Setup](#setup).
-
-Without Claude Code, find every place to rename by hand with:
-
-```bash
-grep -rIlw ggl . --exclude-dir=.git --exclude-dir=.venv --exclude-dir=worktrees --exclude=uv.lock
-```
-
-You will also need to fill in the `TODO:` items in `AGENTS.md` and this README, and set `#SBATCH --mail-user=` in the
-`cli/` scripts.
 
 ## Setup
 
-Assumes `/init-project` has been run. Run all commands from the repo root.
+Run all commands from the repo root.
 
 ```bash
 ./cli/utils/build_environment.sh    # install uv (if needed) and create .venv
@@ -153,6 +120,10 @@ settings disable them.
    the job. Read the run summary or download the `mutmut-results` artifact
    for the results.
 
+Codecov dashboard: https://app.codecov.io/gh/mpg05883/cpsc5800project.
+Local coverage at setup: 73% (branch coverage, `src/` only). Codecov
+connection is pending until the first CI run uploads coverage.
+
 Both workflows install dependencies from the committed `uv.lock`. Coverage and
 mutation testing target `src/`, so package renaming with `/init-project`
 does not require workflow changes. Mutation testing restores the `mutants`
@@ -182,7 +153,7 @@ GitHub settings; template files do not enable those rules automatically.
 ## Project Structure
 
 ```text
-src/ggl/           # Reusable library code
+src/cpsc5800project/           # Reusable library code
 tests/             # pytest; mirrors src/
 experiments/       # One date-prefixed folder per experiment, plus an index README
 cli/               # bash/sbatch scripts: per experiment, plus utils/ (setup, data download, interactive nodes)
@@ -389,8 +360,6 @@ disable it manually:
 ```bash
 export WANDB_MODE=disabled
 ```
-
-TODO: if this project uses a different tracker, or none, update this section.
 
 For hyperparameter tuning, see [`docs/hyperparameter_tuning.md`](docs/hyperparameter_tuning.md).
 

@@ -1,5 +1,5 @@
 [project]
-name = "ggl"
+name = "cpsc5800project"
 version = "0.1.0"
 requires-python = ">=3.11,<3.14"
 dependencies = [
@@ -21,7 +21,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/ggl"]
+packages = ["src/cpsc5800project"]
 
 [[tool.uv.index]]
 name = "pytorch-cu124"

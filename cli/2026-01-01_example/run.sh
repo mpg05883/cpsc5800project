@@ -21,7 +21,7 @@
 #SBATCH --time=00:10:00
 #SBATCH --output=./experiments/2026-01-01_example/logs/%x/%j/out.out
 #SBATCH --error=./experiments/2026-01-01_example/logs/%x/%j/err.err
-#SBATCH --mail-user=  # TODO: set your email
+#SBATCH --mail-user=mike.gee@yale.edu
 #SBATCH --mail-type=BEGIN,END,FAIL
 
 experiment="2026-01-01_example"
