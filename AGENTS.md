@@ -191,7 +191,7 @@ Skip this section if the project is local only.
   Confirm before deleting branches or worktrees.
 - Record configs, seeds, and the code commit so results are reproducible
   from the merged or tagged commit.
-- Full lifecycle and examples: "Git Workflow" in `README.md`.
+- Full lifecycle and examples: "Git Workflow" in `docs/workflow.md`.
 
 ## New-Experiment Checklist
 
