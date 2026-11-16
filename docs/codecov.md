@@ -27,7 +27,7 @@ the template repository itself just to configure coverage.
    `uv run pytest --cov --cov-report=xml --cov-report=term-missing`.
    Confirm the tests pass and `coverage.xml` contains source coverage.
    Record the measured coverage and the repository's dashboard URL in
-   `docs/workflow.md`. Coverage measures test
+   the README's Automated Checks section. Coverage measures test
    execution, not whether tests detect incorrect behavior.
    Initialize the README badge block with
    `uv run python cli/utils/init_readme_badges.py --repository OWNER/REPO`,
