@@ -25,9 +25,7 @@ def init_calls(monkeypatch, tmp_path):
         calls.append(kwargs)
         return kwargs
 
-    monkeypatch.setattr(
-        "cpsc5800project.utils.wandb.wandb.init", fake_init
-    )
+    monkeypatch.setattr("cpsc5800project.utils.wandb.wandb.init", fake_init)
     monkeypatch.setattr(
         "cpsc5800project.utils.wandb.resolve_dotenv_file",
         lambda: tmp_path / ".env",
