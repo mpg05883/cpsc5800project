@@ -1,0 +1,48 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environment
+.venv/
+
+# IDE
+.vscode/
+.idea/
+
+# Outputs and caches
+outputs/
+cache/
+slurm_logs/
+wandb/
+
+# Test coverage and mutation reports
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+mutants/
+mutmut-results.txt
+mutmut-run.log
+
+# Experiment outputs (results/logs/figures inside experiment folders)
+experiments/**/results/
+experiments/*/logs/
+experiments/*/figures/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Data (add specific patterns as needed)
+/data/
+*.pt
+*.bin
+*.safetensors
+.env
+*.ckpt
+
+.claude/settings.local.json
