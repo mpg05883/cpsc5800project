@@ -20,7 +20,8 @@ Local run on a small split of files:
 - Seed: 0 (image sampling, group picking).
 - Split: `val` (balanced and all questions, scene graphs, images).
 - Memory: the `val_all_questions.json` parse needs a large amount of
-  memory. The sbatch script requests 64G. Check the real peak in the log.
+  memory. The measured peak (job 33706774) is 16.9 GB. The sbatch
+  script requests 24G.
 - Parsing: `orjson`. Tokens: nltk `TreebankWordTokenizer`.
 
 ## Outputs

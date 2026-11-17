@@ -18,7 +18,7 @@
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=2
-#SBATCH --mem=64G
+#SBATCH --mem=24G
 #SBATCH --time=02:00:00
 #SBATCH --output=./experiments/2026-11-17_gqa-eda/logs/%x/%j/out.out
 #SBATCH --error=./experiments/2026-11-17_gqa-eda/logs/%x/%j/err.err
