@@ -87,9 +87,7 @@ class TestResolveGqaQuestionsFiles:
             fake_root / "data" / "gqa" / f"{split}_balanced_questions.json"
         ]
 
-    @pytest.mark.parametrize(
-        "split", ["val", "testdev", "test", "challenge"]
-    )
+    @pytest.mark.parametrize("split", ["val", "testdev", "test", "challenge"])
     def test_all_is_single_file(self, fake_root, split):
         assert resolve_gqa_questions_files(split, balanced=False) == [
             fake_root / "data" / "gqa" / f"{split}_all_questions.json"
