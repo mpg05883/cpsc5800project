@@ -13,7 +13,8 @@
 # Source: https://cs.stanford.edu/people/dorarad/gqa/download.html
 #
 # Usage from the project's root directory:
-#   ./cli/utils/download_gqa.sh
+#   ./cli/utils/download_gqa.sh                    # all components
+#   ./cli/utils/download_gqa.sh sceneGraphs images # only the named ones
 
 set -euo pipefail
 
@@ -62,10 +63,16 @@ log_info "Destination: ${GQA_DIR}"
 log_info "Disk space (need about 75 GB plus the largest zip, 32 GB):"
 df -h "$GQA_DIR"
 
-download_and_extract sceneGraphs
-download_and_extract questions1.2
-download_and_extract images
-download_and_extract objectFeatures
-download_and_extract spatialFeatures
+if [[ $# -gt 0 ]]; then
+    COMPONENTS=("$@")
+else
+    COMPONENTS=(
+        sceneGraphs questions1.2 images objectFeatures spatialFeatures
+    )
+fi
+
+for component in "${COMPONENTS[@]}"; do
+    download_and_extract "$component"
+done
 
 log_info "GQA download complete."

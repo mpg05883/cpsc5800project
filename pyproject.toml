@@ -16,6 +16,8 @@ dependencies = [
     "scipy>=1.17.1",
     "orjson>=3.13.0",
     "pillow>=13.0.0",
+    "nltk>=3.10.4",
+    "networkx>=3.6.1",
 ]
 
 [build-system]

@@ -5,6 +5,7 @@ Each date-prefixed folder is a self-contained experiment with its own `README.md
 | Date | Name | Status | Description |
 |------|------|--------|-------------|
 | 2026-01-01 | `2026-01-01_example` | Template | End-to-end sanity check of the project setup |
+| 2026-11-17 | `2026-11-17_gqa-eda` | Scaffolded | EDA of GQA: paper Figures 5 and 6, token counts, scene graph plots |
 
 ## Convention
 - Create a new `YYYY-MM-DD_<short-name>/` folder for each experiment — don't rewrite old ones.
