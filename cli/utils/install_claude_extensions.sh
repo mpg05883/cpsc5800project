@@ -61,7 +61,6 @@ ensure_marketplace thedotmack/claude-mem thedotmack
 # Copies work on Windows without requiring symlink privileges.
 npx --yes "skills@$SKILLS_CLI_VERSION" add vercel-labs/skills \
     --skill find-skills --global --agent claude-code --yes --copy
-npx --yes "skills@$SKILLS_CLI_VERSION" add \
 PLOTS_SOURCE="https://github.com/Microck/ordinary-claude-skills"
 PLOTS_SOURCE+="/tree/main/skills_all/data-viz-plots"
 npx --yes "skills@$SKILLS_CLI_VERSION" add "$PLOTS_SOURCE" \
