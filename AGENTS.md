@@ -78,7 +78,7 @@ code comments, and commit messages follow the project conventions.
 - **NEVER modify anything in the repo-root `data/` directory.** Don't create, edit, move, rename or delete
   files there, and don't run commands that write into it (including re-running download or preprocessing scripts)
   unless the user explicitly asks. This covers only the root-level `data/`, not paths like `src/**/data/` or
-  `experiments/*/results/`. Exception: `cli/utils/download_dataset.sh` (and any future script that writes into `data/`)
+  `experiments/*/results/`. Exception: `cli/utils/download_gqa.sh` (and any future script that writes into `data/`)
   may run only when the user explicitly asks.
 - Confirm before any real (non-dev, `--real`) run that logs to the experiment tracker.
 - Do NOT read files in `notes/discussions/` unless explicitly requested (private meeting notes). The rest
