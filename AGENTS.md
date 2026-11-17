@@ -166,10 +166,11 @@ Skip this section if the project is local only.
   fixes), `refactor` (restructuring with no behavior change), `docs` (README, AGENTS.md, other documentation), `chore`
   (dependency bumps, config, tooling).
 - Multi-person repos may add a collaborator prefix (`mike/exp/lora-rank-sweep`); skip it for solo projects.
-- Keep `main` runnable. Change it only through a PR whose `ci` check
-  passes, using a squash merge. Never push directly to `main`.
+- Keep `main` runnable. You may push directly to `main`. Use a PR when you
+  want the `ci` check before the change lands. Use a squash merge for PRs.
 - Use one branch for one PR. Open a draft PR when first pushing a branch.
-  Never push to a branch after its PR merges. Start a new branch instead.
+  You may reuse a branch after its PR merges. Rebase it on `main` first,
+  because the squash merge leaves the old branch history out of `main`.
 - Keep at most five branches in progress. Finish, park, or archive one
   before starting a sixth. A parked draft PR states what blocks progress.
 - `exp/` branches: create from `main`. Name the question or variable being tested, not the outcome
