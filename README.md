@@ -194,15 +194,18 @@ Examples: `exp/lora-rank-sweep`, `feat/lr-warmup-scheduler`,
 ### Rules
 
 1. **Use one branch for one pull request (PR).** Open a draft PR when you
-   first push the branch. Use a new branch for work after that PR merges.
-   Delete the merged branch after checking for local work and results.
+   first push the branch. You may reuse the branch after its PR merges.
+   Rebase it on `main` first, because the squash merge leaves the old
+   branch history out of `main`. Delete a merged branch you no longer need
+   after checking for local work and results.
 2. **Keep at most five branches in progress.** Before starting a sixth,
    finish one, mark its draft PR as parked, or archive it. A parked PR
    must state what is needed before work resumes.
-3. **Change `main` through a passing PR.** Do not push directly to `main`.
-   Require the `ci` check and use a squash merge. CI checks lint,
-   formatting, and tests with coverage. Mutation testing reports results
-   separately; it is not a required merge check.
+3. **Change `main` directly or through a PR.** You may push directly to
+   `main`. Use a PR when you want the `ci` check before the change lands,
+   and use a squash merge. CI checks lint, formatting, and tests with
+   coverage. Mutation testing reports results separately; it is not a
+   merge check.
 4. **Use a validated commit for long-running real jobs.** Follow the
    launch checkout procedure below. Do not change source files under a
    running job.
@@ -257,7 +260,8 @@ A worktree is another checkout that shares the same Git repository.
    the dedicated checkout. Obtain approval before tracked real runs.
 3. **Create `exp/<name>-results` from current `main`.** Add the results
    notebook and the README's Results and Observations sections in a new
-   PR. Do not reuse the merged experiment branch.
+   PR. You may reuse the merged experiment branch if you rebase it on
+   `main` first.
 4. **Archive a dead end.** Tag its final commit as `archive/exp/<name>`.
    Preserve the tag remotely when a remote exists. Verify configs, seeds,
    and retained outputs before requesting branch deletion. Do not merge
@@ -274,7 +278,8 @@ repository. Template files alone do not configure GitHub settings.
 1. Open **Settings > General > Pull Requests**. Enable squash merging
    and automatic deletion of merged branches. Disable other merge methods
    if squash merging must be enforced.
-2. Open **Settings > Rules**. Add a branch ruleset for `main` that
+2. Optional: this ruleset blocks direct pushes to `main`. Skip it if you
+   want to push directly. Open **Settings > Rules**. Add a branch ruleset for `main` that
    requires a PR and the `ci` status check, and blocks force pushes and
    deletion. The first CI run must report the check before you select it.
    Or import the template's ruleset: run `gh api repos/OWNER/REPO/rulesets --method POST
