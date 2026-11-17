@@ -781,11 +781,15 @@ def run_balancing(
     after = {f"global:{k}": v for k, v in bal_global.items()}
     after |= {f"local:{k}": v for k, v in bal_local.items()}
 
+    # Pick only groups that exist in both files. The balanced file can
+    # drop a group entirely, which would break the before/after plot.
+    shared_global = {k: v for k, v in all_global.items() if k in bal_global}
+    shared_local = {k: v for k, v in all_local.items() if k in bal_local}
     global_groups = args.global_groups or pick_groups(
-        all_global, DEFAULT_GLOBAL_KEYWORDS, 3
+        shared_global, DEFAULT_GLOBAL_KEYWORDS, 3
     )
     local_groups = args.local_groups or pick_groups(
-        all_local, DEFAULT_LOCAL_KEYWORDS, 3
+        shared_local, DEFAULT_LOCAL_KEYWORDS, 3
     )
     logger.info(f"Global groups plotted: {global_groups}")
     logger.info(f"Local groups plotted: {local_groups}")
