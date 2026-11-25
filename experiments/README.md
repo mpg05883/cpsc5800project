@@ -6,6 +6,8 @@ Each date-prefixed folder is a self-contained experiment with its own `README.md
 |------|------|--------|-------------|
 | 2026-01-01 | `2026-01-01_example` | Template | End-to-end sanity check of the project setup |
 | 2026-11-17 | `2026-11-17_gqa-eda` | Scaffolded | EDA of GQA: paper Figures 5 and 6, token counts, scene graph plots |
+| 2026-11-24 | `2026-11-24_image-datasets-eda` | Scaffolded | EuroSAT and PathMNIST: image grids, class balance, label budgets, RGB statistics |
+| 2026-11-25 | `2026-11-25_resnet50-sscl` | Implemented | Frozen ImageNet ResNet-50 baseline, unlabeled SSCL adaptation, paired embeddings |
 
 ## Convention
 - Create a new `YYYY-MM-DD_<short-name>/` folder for each experiment — don't rewrite old ones.
