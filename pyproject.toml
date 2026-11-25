@@ -18,6 +18,8 @@ dependencies = [
     "pillow>=13.0.0",
     "nltk>=3.10.4",
     "networkx>=3.6.1",
+    "torchvision>=0.21",
+    "medmnist>=3.0",
 ]
 
 [build-system]

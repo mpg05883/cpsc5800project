@@ -32,9 +32,7 @@ def main(argv: list[str] | None = None) -> None:
     )
     args = parser.parse_args(argv)
     names = (
-        ("eurosat", "pathmnist")
-        if args.dataset == "all"
-        else (args.dataset,)
+        ("eurosat", "pathmnist") if args.dataset == "all" else (args.dataset,)
     )
     for name in names:
         try:

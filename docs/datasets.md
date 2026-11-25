@@ -182,7 +182,8 @@ terms and attribution applying as documented by its authors.
 
 The loaders use `torchvision.datasets.EuroSAT` and `medmnist.PathMNIST`.
 Run the package setup commands in `README.md` before using the loaders.
-That command updates `pyproject.toml` and `uv.lock` through `uv add`.
+Both packages are declared in `pyproject.toml` and pinned in `uv.lock`,
+so `uv sync --locked` installs them without changing dependencies.
 Their upstream loaders handle archive downloads and checksum verification.
 Expected storage:
 
