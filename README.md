@@ -5,9 +5,10 @@
 [![codecov](https://codecov.io/gh/mpg05883/cpsc5800project/graph/badge.svg?token=prY1W76Ugy)](https://codecov.io/gh/mpg05883/cpsc5800project)
 <!-- project-badges:end -->
 
-Course project for CPSC 5800. This repo holds research code, experiments and notes for the class project. The data is the [GQA dataset](https://cs.stanford.edu/people/dorarad/gqa/download.html), which is not downloaded yet.
+Course project for CPSC 5800. This repo holds research code, experiments and notes for the class project. Dataset support includes [GQA](https://cs.stanford.edu/people/dorarad/gqa/download.html), [EuroSAT RGB](https://github.com/phelber/EuroSAT), and [PathMNIST](https://medmnist.com/) from MedMNIST.
 
-The project runs locally and on the `bouchet` cluster. Package management is done with
+The project supports local development and YCRC cluster development on
+`bouchet` and `misha`. Package management is done with
 [uv](https://docs.astral.sh/uv/).
 
 
@@ -68,6 +69,11 @@ skill activation must be checked in a new session.
 Create a `.env` file in the repo root for secrets and local settings (e.g. your W&B API key). It is gitignored and
 loaded by `load_env_vars` in `cli/utils/utils.sh`.
 
+For EuroSAT RGB and PathMNIST on Misha, use the
+[image dataset setup and EDA guide](experiments/2026-11-24_image-datasets-eda/README.md).
+It covers the file transfer, resumable downloads, Python environment,
+Slurm job, and results notebook.
+
 ## Usage
 
 ```bash
@@ -89,8 +95,11 @@ uv run ruff format .
 uv run pytest
 ```
 
-Don't run heavy compute on login nodes. Always do a dev run before `--real`. The `data/` directory is gitignored and
-read-only; `cli/utils/download_gqa.sh` populates it.
+Don't run heavy compute on login nodes. Always do a dev run before `--real`.
+Dataset files in `data/` stay gitignored and read-only after download.
+The [image dataset setup guide](experiments/2026-11-24_image-datasets-eda/README.md)
+populates EuroSAT and PathMNIST;
+`cli/utils/download_gqa.sh` populates GQA.
 For long-running real jobs, use the validated launch checkout described
 in [Git Workflow](#git-workflow).
 

@@ -155,3 +155,144 @@ Use the prior and blind baselines as bias checks: anything a question-only model
 | Answer distribution per group | `groups.global` / `groups.local` + `answer` | Measures residual bias after balancing |
 | Entailment set size | `len(entailed)` | Needed for consistency metric |
 | Objects per image | scene graph `objects` | Scene density; 1–3 attributes per object typical |
+
+# EuroSAT RGB and PathMNIST — Classification Data
+
+These datasets support self-supervised domain adaptation and downstream
+classification with scarce labels. Dataset loading code lives under
+`src/cpsc5800project/data/`. Downloaded dataset files live under the
+gitignored repository-root `data/` directory. Loading defaults to
+`download=False`; downloads require an explicit `download=True` or CLI
+`--download` request.
+
+## Sources and versions
+
+| Dataset | Source | Images | Classes | Input |
+|---|---|---:|---:|---|
+| EuroSAT RGB | [Helber et al.](https://github.com/phelber/EuroSAT) | 27,000 | 10 | Native 64 × 64 RGB JPEG |
+| PathMNIST, MedMNIST+ | [MedMNIST](https://medmnist.com/) | 107,180 | 9 | Official 64 × 64 RGB release |
+
+The colorectal histopathology dataset is **PathMNIST**, a subset of
+MedMNIST. Use its official `pathmnist_64.npz` release directly; do not
+resize the 28-pixel archive to 64 pixels. The official
+[MedMNIST metadata](https://github.com/MedMNIST/MedMNIST/blob/main/medmnist/info.py)
+specifies the classes, counts, download URL, and checksums. PathMNIST data
+uses CC BY 4.0. EuroSAT data uses MIT, with the source's Copernicus Sentinel
+terms and attribution applying as documented by its authors.
+
+The loaders use `torchvision.datasets.EuroSAT` and `medmnist.PathMNIST`.
+Run the package setup commands in `README.md` before using the loaders.
+Both packages are declared in `pyproject.toml` and pinned in `uv.lock`,
+so `uv sync --locked` installs them without changing dependencies.
+Their upstream loaders handle archive downloads and checksum verification.
+Expected storage:
+
+```text
+data/
+  eurosat/2750/<class>/<image>.jpg
+  pathmnist/pathmnist_64.npz
+```
+
+EuroSAT class IDs follow the sorted folder names: `AnnualCrop`, `Forest`,
+`HerbaceousVegetation`, `Highway`, `Industrial`, `Pasture`,
+`PermanentCrop`, `Residential`, `River`, `SeaLake`.
+PathMNIST retains the official class IDs: adipose, background, debris,
+lymphocytes, mucus, smooth muscle, normal colon mucosa, cancer-associated
+stroma, and colorectal adenocarcinoma epithelium.
+
+## Split protocol
+
+The user specifies an 80%/10%/10% stratified split for EuroSAT and the
+predefined partitions for PathMNIST. The default seed is **42**. Record
+the seed and code commit in each experiment; use the same split for every
+label fraction and baseline.
+
+| Dataset | Training | Validation | Test | Construction |
+|---|---:|---:|---:|---|
+| EuroSAT RGB | 21,600 | 2,700 | 2,700 | `stratified_split_indices`, seed 42 |
+| PathMNIST | 89,996 | 10,004 | 7,180 | Official archive partitions |
+
+`load_eurosat` uses `stratified_split_indices` in
+`src/cpsc5800project/data/splits.py`. It starts from torchvision's stable
+class/file ordering, groups indices by class, and shuffles each group with
+a local `random.Random(seed)`. Each class contributes `floor(0.8 * N)`
+training images and `floor(0.1 * N)` validation images. Test receives the
+remainder. EuroSAT class sizes give exact proportions. The function
+returns sorted original indices for each partition. Splits contain no
+shared image indices. This is an image-level protocol; it does not claim
+geographic separation between satellite tiles.
+
+`load_pathmnist` reads `train`, `val`, and `test` from the official
+64-pixel archive. It does not concatenate or resplit those partitions.
+The archive stores `<split>_images` and `<split>_labels` arrays.
+
+## Adaptation and labeled training
+
+`DatasetSplits.adaptation()` returns all training images **without
+labels**. It excludes validation and test images. Experiments supply a
+transform, which can return two augmented views of an image.
+
+`DatasetSplits.labeled_train(fraction)` selects labels from the training
+partition only, using `stratified_subset_indices` and the split seed by
+default. It allocates `round(training_count * fraction)` images with
+proportional class quotas and largest remainders. Each present class gets
+at least one image; a budget below the class count raises `ValueError`.
+Class samples use a seeded shuffle. Returned indices follow the original
+training order. Validation and test keep all images and labels.
+
+| Dataset | Adaptation images | 1% labeled training | 10% labeled training |
+|---|---:|---:|---:|
+| EuroSAT RGB | 21,600 | 216 | 2,160 |
+| PathMNIST | 89,996 | 900 | 9,000 |
+
+Keep validation for model selection and reserve test for final evaluation.
+Do not use validation or test images during contrastive adaptation.
+
+### SSCL preprocessing
+
+The ResNet-50 SSCL experiment uses `build_adaptation_loader` in
+`src/cpsc5800project/data/contrastive.py` to apply two independent random
+views to each image returned by `DatasetSplits.adaptation()`. The training
+loader returns only the two views, with no class targets. For frozen feature
+extraction, the experiment uses the checkpoint's deterministic preprocessing
+for every partition. See [models.md](models.md) for the exact transforms.
+
+## Preprocessing and local use
+
+Untransformed samples contain a 64 × 64 RGB PIL image and an integer class
+label. The loaders check image size and convert images to RGB before
+applying an optional transform. They do not resize, normalize, or augment
+images by default. No model or training loop is introduced by this setup.
+
+```python
+from cpsc5800project.data.eurosat import load_eurosat
+from cpsc5800project.data.pathmnist import load_pathmnist
+
+eurosat = load_eurosat()
+pathmnist = load_pathmnist()
+unlabeled = eurosat.adaptation()
+labeled_1pct = eurosat.labeled_train(0.01)
+labeled_10pct = eurosat.labeled_train(0.10)
+image = unlabeled[0]
+image, label = labeled_1pct[0]
+```
+
+Run this command locally to download both datasets deliberately and print
+their split and label counts:
+
+```bash
+uv run python -m cpsc5800project.data --dataset all --download
+```
+
+Omit `--download` to inspect an existing local copy without writing data.
+Use `--dataset eurosat` or `--dataset pathmnist` for one dataset, and
+`--data-root /path/to/datasets` to use another parent directory.
+The command uses CPU data loading and does not start training or tracking.
+
+On Misha, use `bash cli/utils/download_image_datasets.sh fetch` on the
+transfer node. Submit the CPU preparation and EDA job with
+`bash cli/2026-11-24_image-datasets-eda/submit.sh --prepare-data` from
+the login node after the archives are verified. The preparation step
+extracts the EuroSAT archive on a compute node and preserves the
+PathMNIST NPZ file. See the [EDA experiment guide](../experiments/2026-11-24_image-datasets-eda/README.md)
+for the training-image grids, class distribution plots, and RGB summaries.

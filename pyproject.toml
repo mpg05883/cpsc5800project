@@ -18,6 +18,8 @@ dependencies = [
     "pillow>=13.0.0",
     "nltk>=3.10.4",
     "networkx>=3.6.1",
+    "torchvision>=0.21",
+    "medmnist>=3.0",
 ]
 
 [build-system]
@@ -33,7 +35,12 @@ url = "https://download.pytorch.org/whl/cu124"
 explicit = true
 
 [tool.uv.sources]
-torch = { index = "pytorch-cu124" }
+torch = [
+    { index = "pytorch-cu124", marker = "sys_platform == 'linux'" },
+]
+torchvision = [
+    { index = "pytorch-cu124", marker = "sys_platform == 'linux'" },
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
