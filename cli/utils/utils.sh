@@ -131,6 +131,31 @@ load_dotenv() {
     done < "$env_file"
 }
 
+# Create a skeleton .env in the repo root with empty credentials. An existing
+# .env is never overwritten.
+create_dotenv_skeleton() {
+    local script_dir
+    script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+    local env_file="${script_dir}/../../.env"
+
+    if [[ -e "$env_file" ]]; then
+        return 0
+    fi
+
+    cat > "$env_file" <<'EOF'
+WANDB_API_KEY=""
+WANDB_CACHE_DIR=./wandb/cache
+WANDB_CONFIG_DIR=./wandb/config
+WANDB_DATA_DIR=./wandb/data
+WANDB_ARTIFACTS_DIR=./wandb/artifacts
+WANDB_DIR=./wandb
+WANDB_ENTITY=""
+WANDB_PROJECT=""
+
+HF_TOKEN=""
+EOF
+}
+
 # Load all environment variables
 load_env_vars() {
     load_cuda
