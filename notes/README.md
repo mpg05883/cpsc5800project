@@ -3,6 +3,8 @@
 ## Subdirectories
 
 - **other/** — Anything that doesn't fit the above categories.
+- **paper/** — `.md` files describing the setup and results of experiments
+  that we want to discuss in the paper.
 - **read/** — Summaries of papers, written by Claude for reference.
 - **writeups/** — Project formulations, reports, and planning documents.
 
