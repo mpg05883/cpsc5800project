@@ -1,5 +1,6 @@
 """Run the complete SSCL feature pipeline on generated local datasets."""
 
+import argparse
 import csv
 import json
 import runpy
@@ -87,6 +88,7 @@ def test_sscl_runner_saves_aligned_encoder_only_results(
     )
     main = runpy.run_path(str(script))["main"]
     output = tmp_path / "output"
+    checkpoints = tmp_path / "checkpoints"
     argv = [
         "--dataset",
         name,
@@ -94,6 +96,8 @@ def test_sscl_runner_saves_aligned_encoder_only_results(
         str(data_root),
         "--output-dir",
         str(output),
+        "--checkpoint-dir",
+        str(checkpoints),
         "--device",
         "cpu",
         "--epochs",
@@ -116,11 +120,17 @@ def test_sscl_runner_saves_aligned_encoder_only_results(
     assert losses[0]["images"] == "2"
     assert losses[0]["batches"] == "1"
 
+    suffix = f"resnet50_{name}_seed42_bs2_ep1_lr0.0001_temp0.2_limit3_output"
+    assert not (output / "checkpoints").exists()
+    assert sorted(path.name for path in checkpoints.iterdir()) == [
+        f"baseline_encoder_{suffix}.pt",
+        f"sscl_encoder_{suffix}.pt",
+    ]
     baseline_state = torch.load(
-        output / "checkpoints" / "baseline_encoder.pt", weights_only=True
+        checkpoints / f"baseline_encoder_{suffix}.pt", weights_only=True
     )
     adapted_state = torch.load(
-        output / "checkpoints" / "sscl_encoder.pt", weights_only=True
+        checkpoints / f"sscl_encoder_{suffix}.pt", weights_only=True
     )
     assert baseline_state.keys() == adapted_state.keys()
     assert not any(key.startswith("fc.") for key in adapted_state)
@@ -157,3 +167,46 @@ def test_sscl_runner_saves_aligned_encoder_only_results(
     with pytest.raises(FileExistsError):
         main(argv)
     assert json.loads((output / "summary.json").read_text()) == summary
+
+
+def test_checkpoints_are_logged_as_one_wandb_model_artifact(tmp_path):
+    namespace = runpy.run_path(
+        str(
+            resolve_root_dir()
+            / "experiments"
+            / "2026-11-25_resnet50-sscl"
+            / "run.py"
+        )
+    )
+    args = argparse.Namespace(
+        dataset="eurosat",
+        seed=42,
+        batch_size=32,
+        epochs=20,
+        lr=1e-4,
+        temperature=0.2,
+        limit_images=None,
+        output_dir=tmp_path / "123",
+        checkpoint_dir=tmp_path,
+    )
+    paths = namespace["_checkpoint_paths"](args)
+    assert paths["sscl"].name == (
+        "sscl_encoder_resnet50_eurosat_seed42_bs32_ep20_lr0.0001_temp0.2_123.pt"
+    )
+    for path in paths.values():
+        path.write_bytes(b"x")
+
+    class FakeRun:
+        logged = []
+
+        def log_artifact(self, artifact):
+            self.logged.append(artifact)
+
+    run = FakeRun()
+    namespace["_log_checkpoints"](run, paths, args)
+    (artifact,) = run.logged
+    assert artifact.type == "model"
+    assert artifact.metadata["seed"] == 42
+    assert sorted(artifact.manifest.entries) == sorted(
+        path.name for path in paths.values()
+    )

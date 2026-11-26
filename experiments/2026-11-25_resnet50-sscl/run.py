@@ -29,6 +29,7 @@ from cpsc5800project.training.sscl import EpochMetrics, fine_tune_sscl
 from cpsc5800project.utils.path import resolve_data_dir, resolve_root_dir
 
 EXPERIMENT = "2026-11-25_resnet50-sscl"
+BACKBONE = "resnet50"
 
 
 def _device(name: str) -> torch.device:
@@ -58,6 +59,57 @@ def _git_config() -> dict:
     except (OSError, subprocess.CalledProcessError):
         return {"code_commit": None, "code_dirty": None}
     return {"code_commit": commit, "code_dirty": bool(status.strip())}
+
+
+def _checkpoint_paths(args: argparse.Namespace) -> dict[str, Path]:
+    """Name both encoder checkpoints after the run that produced them.
+
+    The name holds the backbone, dataset, seed, batch size, epochs,
+    learning rate, temperature and run ID, so files from different runs
+    can share one folder.
+    """
+    parts = [
+        BACKBONE,
+        args.dataset,
+        f"seed{args.seed}",
+        f"bs{args.batch_size}",
+        f"ep{args.epochs}",
+        f"lr{args.lr:g}",
+        f"temp{args.temperature:g}",
+    ]
+    if args.limit_images is not None:
+        parts.append(f"limit{args.limit_images}")
+    parts.append(args.output_dir.name)
+    suffix = "_".join(parts)
+    return {
+        role: args.checkpoint_dir / f"{role}_encoder_{suffix}.pt"
+        for role in ("baseline", "sscl")
+    }
+
+
+def _log_checkpoints(
+    run, paths: dict[str, Path], args: argparse.Namespace
+) -> None:
+    """Upload both checkpoint files to W&B as one model artifact."""
+    import wandb
+
+    name = paths["sscl"].stem.removeprefix("sscl_encoder_")
+    artifact = wandb.Artifact(
+        name=f"{BACKBONE}-sscl-{name}".replace("_", "-"),
+        type="model",
+        metadata={
+            "backbone": BACKBONE,
+            "dataset": args.dataset,
+            "seed": args.seed,
+            "batch_size": args.batch_size,
+            "epochs": args.epochs,
+            "lr": args.lr,
+            "temperature": args.temperature,
+        },
+    )
+    for path in paths.values():
+        artifact.add_file(str(path))
+    run.log_artifact(artifact)
 
 
 def _save_checkpoint(encoder: nn.Module, path: Path) -> None:
@@ -133,6 +185,10 @@ def run_experiment(args: argparse.Namespace) -> None:
         pin_memory=device.type == "cuda",
         limit_images=args.limit_images,
     )
+    checkpoint_paths = _checkpoint_paths(args)
+    for path in checkpoint_paths.values():
+        if path.exists():
+            raise FileExistsError(f"Checkpoint already exists: {path}")
     args.output_dir.mkdir(parents=True, exist_ok=False)
     baseline, adapted = initialize_encoders()
     projection_head = build_projection_head()
@@ -201,10 +257,9 @@ def run_experiment(args: argparse.Namespace) -> None:
         del projection_head
         adapted.zero_grad(set_to_none=True)
         adapted.requires_grad_(False).eval()
-        checkpoints = args.output_dir / "checkpoints"
-        checkpoints.mkdir()
-        _save_checkpoint(baseline, checkpoints / "baseline_encoder.pt")
-        _save_checkpoint(adapted, checkpoints / "sscl_encoder.pt")
+        args.checkpoint_dir.mkdir(parents=True, exist_ok=True)
+        _save_checkpoint(baseline, checkpoint_paths["baseline"])
+        _save_checkpoint(adapted, checkpoint_paths["sscl"])
         counts = _save_embeddings(splits, baseline, adapted, args, device)
         summary = {
             "epochs": len(history),
@@ -217,6 +272,7 @@ def run_experiment(args: argparse.Namespace) -> None:
         )
         if run is not None:
             run.log(summary)
+            _log_checkpoints(run, checkpoint_paths, args)
     except BaseException:
         if run is not None:
             run.finish(exit_code=1)
@@ -235,6 +291,11 @@ def main(argv: list[str] | None = None) -> None:
     )
     parser.add_argument("--data-root", type=Path, default=resolve_data_dir())
     parser.add_argument("--output-dir", type=Path)
+    parser.add_argument(
+        "--checkpoint-dir",
+        type=Path,
+        help="Default: experiments/<experiment>/results/checkpoints.",
+    )
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--epochs", type=int, default=20)
     parser.add_argument("--lr", type=float, default=1e-4)
@@ -262,6 +323,14 @@ def main(argv: list[str] | None = None) -> None:
             / "results"
             / args.dataset
             / run_id
+        )
+    if args.checkpoint_dir is None:
+        args.checkpoint_dir = (
+            resolve_root_dir()
+            / "experiments"
+            / EXPERIMENT
+            / "results"
+            / "checkpoints"
         )
     run_experiment(args)
 

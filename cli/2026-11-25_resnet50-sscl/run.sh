@@ -22,6 +22,7 @@ if [[ -z "${SLURM_JOB_ID:-}" ]]; then
     exit 1
 fi
 
+load_env_vars
 export PATH="$HOME/.local/bin:$PATH"
 export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-4}"
 log_info "$(log_slurm_info)"

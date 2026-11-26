@@ -87,18 +87,31 @@ new directory for a development check.
 |---|---|
 | `config.json` | Arguments, checkpoint, parameter counts, seed, Git commit and dirty status |
 | `losses.csv` | Mean NT-Xent, processed images, and batches for each epoch |
-| `checkpoints/baseline_encoder.pt` | Frozen baseline encoder state dictionary |
-| `checkpoints/sscl_encoder.pt` | Adapted encoder state dictionary, excluding projection head |
 | `{train,val,test}_embeddings.pt` | Paired features and source indices for each partition |
 | `summary.json` | Final loss and embedding counts and dimension |
+
+Checkpoints are saved outside the run directory, in
+`results/checkpoints/` (override with `--checkpoint-dir`). Each name holds
+the backbone, dataset, seed, batch size, epochs, learning rate,
+temperature and run ID. A `--limit-images` run also adds `limit<N>`:
+
+```text
+results/checkpoints/
+  baseline_encoder_resnet50_eurosat_seed42_bs32_ep20_lr0.0001_temp0.2_<run-id>.pt
+  sscl_encoder_resnet50_eurosat_seed42_bs32_ep20_lr0.0001_temp0.2_<run-id>.pt
+```
+
+The files are encoder state dictionaries, excluding the projection head.
+An existing checkpoint is never overwritten; the run stops before training.
+With `--real`, both files are also logged to W&B as one `model` artifact.
 
 Each embedding file contains `baseline` and `sscl` CPU tensors of
 shape `[image_count, 2048]` and a `source_indices` tensor. The rows are in
 the corresponding dataset split's original order. There are no labels in
 these files. Use the source indices to align features with the existing
 `labeled_train` subsets and evaluation labels when training probes.
-Online runs log the config, epoch loss, and summary to W&B; the checkpoint
-and embedding files stay in the local results directory.
+Online runs log the config, epoch loss, summary and the checkpoint
+artifact to W&B; the embedding files stay in the local results directory.
 
 ## Validation and observations
 
