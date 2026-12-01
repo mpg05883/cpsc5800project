@@ -30,8 +30,9 @@ or train an additional neural network.
 Select `k` by full-validation accuracy, breaking ties using the smaller
 `k`. Evaluate the selected classifiers on the full test partition only
 after an explicit final-evaluation request. Record the reference indices,
-distance metric, candidate scores, selected `k`, and selected reference
-features and labels. The default search has 28 candidates per dataset
+distance metric, candidate top-1 accuracy, macro-F1, macro precision,
+macro recall, selected `k`, and selected reference features and labels.
+The default search has 28 candidates per dataset
 (two encoders, two label budgets, seven values of `k`).
 
 Consistent validation gains for SSCL would indicate that adapted features

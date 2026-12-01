@@ -10,7 +10,10 @@ from sklearn.exceptions import ConvergenceWarning
 from sklearn.linear_model import LogisticRegression
 from torch import Tensor
 
-from cpsc5800project.training.probe_metrics import ProbeScore
+from cpsc5800project.training.probe_metrics import (
+    ProbeScore,
+    score_predictions,
+)
 
 DEFAULT_C_VALUES = (0.001, 0.01, 0.1, 1.0, 10.0, 100.0, 1000.0)
 DEFAULT_MAX_ITER = 1000
@@ -71,10 +74,9 @@ def _arrays(
 def _score(
     classifier: LogisticRegression, features: np.ndarray, targets: np.ndarray
 ) -> ProbeScore:
-    if not np.isin(targets, classifier.classes_).all():
-        raise ValueError("Evaluation targets contain an unseen class.")
-    correct = int((classifier.predict(features) == targets).sum())
-    return ProbeScore(correct=correct, count=len(targets))
+    return score_predictions(
+        targets, classifier.predict(features), classifier.classes_
+    )
 
 
 def evaluate_linear_probe(

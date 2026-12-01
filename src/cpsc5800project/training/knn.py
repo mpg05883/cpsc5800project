@@ -8,7 +8,10 @@ import numpy as np
 from sklearn.neighbors import KNeighborsClassifier
 from torch import Tensor
 
-from cpsc5800project.training.probe_metrics import ProbeScore
+from cpsc5800project.training.probe_metrics import (
+    ProbeScore,
+    score_predictions,
+)
 
 DEFAULT_K_VALUES = (1, 3, 5, 7, 11, 15, 31)
 DEFAULT_METRIC = "euclidean"
@@ -98,10 +101,9 @@ def _score(
     features: np.ndarray,
     targets: np.ndarray,
 ) -> ProbeScore:
-    if not np.isin(targets, classifier.classes_).all():
-        raise ValueError("Evaluation targets contain an unseen class.")
-    correct = int((classifier.predict(features) == targets).sum())
-    return ProbeScore(correct, len(targets))
+    return score_predictions(
+        targets, classifier.predict(features), classifier.classes_
+    )
 
 
 def evaluate_knn(

@@ -42,6 +42,9 @@ def test_selects_best_validation_k_using_only_training_references(monkeypatch):
     assert fitted == [1, 3]
     assert [trial.k for trial in trials] == [1, 3]
     assert [trial.validation.accuracy for trial in trials] == [0.5, 1.0]
+    assert trials[0].validation.macro_precision == pytest.approx(0.25)
+    assert trials[0].validation.macro_recall == pytest.approx(0.5)
+    assert trials[0].validation.macro_f1 == pytest.approx(1 / 3)
     assert selected.trial.k == 3
     assert selected.classifier.n_neighbors == 3
     assert selected.classifier.weights == "uniform"
@@ -49,6 +52,7 @@ def test_selects_best_validation_k_using_only_training_references(monkeypatch):
     assert torch.equal(train, before)
     score = evaluate_knn(selected.classifier, val, val_targets)
     assert (score.correct, score.count, score.accuracy) == (2, 2, 1.0)
+    assert score.macro_f1 == score.macro_precision == score.macro_recall == 1.0
     assert fitted == [1, 3]  # Evaluation does not refit the references.
 
 

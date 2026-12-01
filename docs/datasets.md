@@ -269,6 +269,24 @@ Only the selected training labels are supplied to classifier fitting.
 Model selection uses the full validation split; the test embeddings are
 loaded for final evaluation only when `--evaluate-test` is supplied.
 
+### Representation-analysis data alignment
+
+The embedding-organization experiment reuses the same complete paired
+embeddings. It fits K-means on the full training feature matrices,
+without attaching individual class targets. The class metadata supplies
+the number of clusters. Use `load_paired_embeddings` and its `select`
+method to align held-out assignments with gold labels for ARI and NMI.
+Test scoring requires `--evaluate-test` and occurs after fitting both
+clustering models and the requested validation projections.
+
+`sample_projection_rows` in
+`src/cpsc5800project/analysis/representation.py` selects a uniform random
+sample of up to 2,000 validation images without replacement. The analysis
+seed defaults to the source split seed. UMAP and t-SNE use the same
+selected source indices for both encoders. Labels supply plot colors
+only. The 1% and 10% labeled training subsets do not limit this unsupervised
+analysis.
+
 ### SSCL preprocessing
 
 The ResNet-50 SSCL experiment uses `build_adaptation_loader` in

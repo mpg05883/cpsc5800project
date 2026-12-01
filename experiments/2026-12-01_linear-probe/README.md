@@ -51,6 +51,10 @@ validation accuracy. Break ties using the smallest `C`. Record candidates
 that fail to converge, but do not select them. Inspect convergence and
 search boundaries before expanding the search.
 
+Report top-1 accuracy, macro-F1, macro precision, and macro recall on the
+full validation split. See the [shared metric definitions](../../docs/models.md#downstream-classification-metrics).
+Model selection still uses top-1 accuracy only.
+
 By default, no test embeddings are read and no test metrics are computed.
 After the search is finalized, use `--evaluate-test` with the finalized
 settings to evaluate the four selected probes on the full test split.
@@ -65,6 +69,7 @@ weights, GPU compute, or W&B access:
 
 ```bash
 uv run --locked pytest tests/cpsc5800project/data/test_probe_embeddings.py \
+    tests/cpsc5800project/training/test_probe_metrics.py \
     tests/cpsc5800project/training/test_linear_probe.py \
     tests/cpsc5800project/training/test_linear_probe_integration.py
 ```
@@ -106,7 +111,7 @@ does not overwrite an existing output directory or source embedding file.
 |---|---|
 | `config.json` | Probe settings, split and label seeds, class order, source config, scikit-learn version, Git revision |
 | `labeled_indices.json` | Selected source indices for the 1% and 10% subsets, shared by both encoders |
-| `validation_trials.csv` | C, convergence, iterations, validation correct count and accuracy for each candidate |
+| `validation_trials.csv` | C, convergence, iterations, correct count, top-1 accuracy, macro-F1, macro precision, macro recall for each candidate |
 | `probes/{baseline,sscl}_{1,10}pct.pt` | Selected weight, bias, class IDs and C for each probe |
 | `summary.json` | The four selected probes, label counts, validation scores, and optional final test scores |
 
@@ -116,6 +121,12 @@ logit. The checkpoint contains tensors and a scalar C, not a serialized
 estimator. Online runs log validation trials and selected probe scores to
 W&B. `view_results.ipynb` retrieves those runs to compare the probes and
 plot the validation search curves.
+
+The four evaluation metrics are stored in `val_accuracy`, `val_macro_f1`,
+`val_macro_precision`, and `val_macro_recall`. The selected probe's
+corresponding `test_` fields are present only with `--evaluate-test`.
+Nonconverged trials retain blank score fields; earlier runs do not have
+the newly added macro metrics.
 
 ## Validation and observations
 
@@ -133,6 +144,11 @@ reading test embeddings. The broader regression suite passed 119 tests
 unavailable. The GQA and W&B tests could not run due to missing `orjson`
 and an incompatible local W&B/Pydantic installation. No dependencies were
 changed; the locked-environment test command is given above.
+
+The classification metrics update on 2026-12-01 passed all 12 new metric
+tests and all 60 probe and embedding-alignment tests in the same local
+environment. The broader available regression suite passed 150 tests,
+with eight MedMNIST skips and the existing GQA and W&B exclusions.
 
 Real dataset probe training and evaluation have not yet been run. No
 measured downstream accuracy gain is claimed.

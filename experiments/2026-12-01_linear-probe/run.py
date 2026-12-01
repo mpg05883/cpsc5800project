@@ -27,6 +27,11 @@ from cpsc5800project.training.linear_probe import (
     select_linear_probe,
     validate_probe_settings,
 )
+from cpsc5800project.training.probe_metrics import (
+    METRIC_FIELDS,
+    SCORE_FIELDS,
+    score_record,
+)
 from cpsc5800project.utils.path import resolve_data_dir, resolve_root_dir
 
 EXPERIMENT = "2026-12-01_linear-probe"
@@ -40,9 +45,7 @@ TRIAL_FIELDS = (
     "c",
     "converged",
     "iterations",
-    "val_correct",
-    "val_count",
-    "val_accuracy",
+    *(f"val_{field}" for field in SCORE_FIELDS),
 )
 
 
@@ -113,9 +116,8 @@ def _trial_row(
         "c": trial.c,
         "converged": trial.converged,
         "iterations": trial.iterations,
-        "val_correct": score.correct if score else None,
+        **score_record(score, "val"),
         "val_count": val_count,
-        "val_accuracy": score.accuracy if score else None,
     }
 
 
@@ -146,7 +148,10 @@ def _fit_probes(
                     file.flush()
                     print(
                         f"{encoder} {fraction:.0%} C={trial.c:g}: "
-                        f"val_accuracy={row['val_accuracy']}",
+                        f"val_accuracy={row['val_accuracy']} "
+                        f"val_macro_f1={row['val_macro_f1']} "
+                        f"val_macro_precision={row['val_macro_precision']} "
+                        f"val_macro_recall={row['val_macro_recall']}",
                         flush=True,
                     )
                     if run is not None:
@@ -200,11 +205,7 @@ def _save_selected_probes(
             score = evaluate_linear_probe(
                 classifier, getattr(test, encoder), test.targets
             )
-            row.update(
-                test_correct=score.correct,
-                test_count=score.count,
-                test_accuracy=score.accuracy,
-            )
+            row.update(score_record(score, "test"))
         results.append(row)
         if run is not None:
             run.log({"record_type": "selected_probe", **row})
@@ -254,6 +255,9 @@ def run_experiment(args: argparse.Namespace) -> None:
         solver="lbfgs",
         penalty="l2",
         fit_intercept=True,
+        classification_metrics=list(METRIC_FIELDS),
+        selection_metric="val_accuracy",
+        macro_zero_division=0,
         source_config=source,
         sklearn_version=sklearn.__version__,
         **_git_config(),

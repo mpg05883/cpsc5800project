@@ -94,6 +94,9 @@ def test_complete_downstream_pipeline(
     assert run_config["split_seed"] == split_seed
     assert run_config["label_seed"] == label_seed
     assert run_config["source_config"] == config
+    assert run_config["selection_metric"] == "val_accuracy"
+    metrics = ("accuracy", "macro_f1", "macro_precision", "macro_recall")
+    assert run_config["classification_metrics"] == list(metrics)
     indices = json.loads((output / "labeled_indices.json").read_text())
     for fraction in (0.01, 0.1):
         expected = splits.labeled_train(fraction, seed=label_seed)
@@ -109,12 +112,18 @@ def test_complete_downstream_pipeline(
         assert row["train_count"] == len(indices[fraction])
         assert row["val_count"] == len(splits.val)
         assert row["val_accuracy"] == 1.0
+        assert row["val_macro_f1"] == 1.0
+        assert row["val_macro_precision"] == 1.0
+        assert row["val_macro_recall"] == 1.0
         assert row["c"] == 0.1
         if evaluate_test:
             assert row["test_count"] == len(splits.test)
             assert row["test_accuracy"] == 1.0
+            assert row["test_macro_f1"] == 1.0
+            assert row["test_macro_precision"] == 1.0
+            assert row["test_macro_recall"] == 1.0
         else:
-            assert "test_accuracy" not in row
+            assert not any(key.startswith("test_") for key in row)
         checkpoint = torch.load(output / row["checkpoint"], weights_only=True)
         assert checkpoint["weight"].shape == (len(splits.classes), 2048)
         assert checkpoint["classes"].tolist() == list(
@@ -128,7 +137,10 @@ def test_complete_downstream_pipeline(
     with (output / "validation_trials.csv").open() as file:
         trials = list(csv.DictReader(file))
     assert len(trials) == 8
-    assert all("test_accuracy" not in row for row in trials)
+    for row in trials:
+        assert not any(key.startswith("test_") for key in row)
+        for metric in metrics:
+            assert float(row[f"val_{metric}"]) == 1.0
     with pytest.raises(FileExistsError):
         main(argv)
     assert json.loads((output / "summary.json").read_text()) == summary

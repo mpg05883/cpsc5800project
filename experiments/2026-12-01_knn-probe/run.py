@@ -28,6 +28,11 @@ from cpsc5800project.training.knn import (
     select_knn_probe,
     validate_knn_settings,
 )
+from cpsc5800project.training.probe_metrics import (
+    METRIC_FIELDS,
+    SCORE_FIELDS,
+    score_record,
+)
 from cpsc5800project.utils.path import resolve_data_dir, resolve_root_dir
 
 EXPERIMENT = "2026-12-01_knn-probe"
@@ -40,9 +45,7 @@ TRIAL_FIELDS = (
     "train_count",
     "metric",
     "k",
-    "val_correct",
-    "val_count",
-    "val_accuracy",
+    *(f"val_{field}" for field in SCORE_FIELDS),
 )
 
 
@@ -111,9 +114,7 @@ def _trial_row(
         "train_count": train_count,
         "metric": metric,
         "k": trial.k,
-        "val_correct": trial.validation.correct,
-        "val_count": trial.validation.count,
-        "val_accuracy": trial.validation.accuracy,
+        **score_record(trial.validation, "val"),
     }
 
 
@@ -144,7 +145,10 @@ def _fit_probes(
                     file.flush()
                     print(
                         f"{encoder} {fraction:.0%} k={trial.k}: "
-                        f"val_accuracy={row['val_accuracy']}",
+                        f"val_accuracy={row['val_accuracy']} "
+                        f"val_macro_f1={row['val_macro_f1']} "
+                        f"val_macro_precision={row['val_macro_precision']} "
+                        f"val_macro_recall={row['val_macro_recall']}",
                         flush=True,
                     )
                     if run is not None:
@@ -198,11 +202,7 @@ def _save_selected_probes(
             score = evaluate_knn(
                 selected.classifier, getattr(test, encoder), test.targets
             )
-            row.update(
-                test_correct=score.correct,
-                test_count=score.count,
-                test_accuracy=score.accuracy,
-            )
+            row.update(score_record(score, "test"))
         results.append(row)
         if run is not None:
             run.log({"record_type": "selected_probe", **row})
@@ -257,6 +257,9 @@ def run_experiment(args: argparse.Namespace) -> None:
         classifier="knn",
         algorithm="brute",
         weights="uniform",
+        classification_metrics=list(METRIC_FIELDS),
+        selection_metric="val_accuracy",
+        macro_zero_division=0,
         source_config=source,
         sklearn_version=sklearn.__version__,
         **_git_config(),

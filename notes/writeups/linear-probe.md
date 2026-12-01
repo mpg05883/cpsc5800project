@@ -32,8 +32,9 @@ After the search is finalized, evaluate the selected probes on the full
 test partition with an explicit final-evaluation request.
 
 Record each validation trial, including convergence, the selected strength,
-training indices, and classification accuracy. The initial search comprises
-28 CPU fits per dataset (two encoders, two fractions, seven strengths).
+training indices, top-1 accuracy, macro-F1, macro precision, and macro
+recall. The initial search comprises 28 CPU fits per dataset (two
+encoders, two fractions, seven strengths).
 No GPU is required after feature extraction. Check convergence and search
 boundaries before extending the search; do not infer a reliable improvement
 from a single seed. Consistent validation gains for SSCL at a fixed label

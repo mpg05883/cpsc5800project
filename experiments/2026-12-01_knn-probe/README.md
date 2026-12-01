@@ -48,6 +48,10 @@ on a tie, select the smaller `k`. All candidate counts must fit within the
 smallest labeled subset. Inspect grid boundaries before expanding the
 search. The default grid has 28 candidates per dataset.
 
+Report top-1 accuracy, macro-F1, macro precision, and macro recall on the
+full validation split. See the [shared metric definitions](../../docs/models.md#downstream-classification-metrics).
+The additional metrics do not change the top-1 accuracy selection rule.
+
 Do not use validation or test images as references. The default run does
 not read the test embedding file. After finalizing the search settings,
 use `--evaluate-test` to evaluate the four selected classifiers on the
@@ -60,7 +64,8 @@ synthetic development checks require neither downloaded datasets nor
 pretrained weights:
 
 ```bash
-uv run --locked pytest tests/cpsc5800project/training/test_knn.py \
+uv run --locked pytest tests/cpsc5800project/training/test_probe_metrics.py \
+    tests/cpsc5800project/training/test_knn.py \
     tests/cpsc5800project/training/test_knn_integration.py
 ```
 
@@ -98,7 +103,7 @@ runner does not overwrite existing results or source feature files.
 |---|---|
 | `config.json` | KNN settings, source run config, split and label seeds, Git revision, scikit-learn version |
 | `labeled_indices.json` | Selected training source indices at each label fraction |
-| `validation_trials.csv` | Validation correct count, accuracy, metric, and k for each candidate |
+| `validation_trials.csv` | Correct count, top-1 accuracy, macro-F1, macro precision, macro recall, distance metric, and k for each candidate |
 | `probes/{baseline,sscl}_{1,10}pct.pt` | Selected reference features, gold targets, indices, k, metric, and voting method |
 | `summary.json` | Four selected classifiers, training counts, validation scores, and optional test scores |
 
@@ -124,6 +129,11 @@ Online runs log validation trials and selected probe scores to W&B.
 `view_results.ipynb` retrieves those runs to plot validation accuracy
 against k and compare the selected classifiers.
 
+The four evaluation metrics are stored in `val_accuracy`, `val_macro_f1`,
+`val_macro_precision`, and `val_macro_recall`. The selected classifier's
+corresponding `test_` fields are present only with `--evaluate-test`.
+Earlier runs do not have the newly added macro metrics.
+
 ## Validation and observations
 
 Generated-feature tests check neighbor votes, k selection, both dataset
@@ -140,6 +150,11 @@ The broader available regression suite passed 138 tests. Eight tests
 skipped because MedMNIST was unavailable. The existing GQA and W&B tests
 were excluded because `orjson` was missing and the local W&B/Pydantic
 installation was incompatible. No dependencies were changed.
+
+The classification metrics update on 2026-12-01 passed all 12 new metric
+tests and all 60 probe and embedding-alignment tests in the same local
+environment. The broader available regression suite passed 150 tests,
+with eight MedMNIST skips and the existing GQA and W&B exclusions.
 
 Real-data classifier training and evaluation have not yet been run. No
 measured real-data KNN performance is claimed.

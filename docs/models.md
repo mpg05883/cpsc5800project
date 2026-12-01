@@ -134,3 +134,75 @@ label seed match. The default run reports validation scores only. Use
 classifiers on the untouched test partition. The selected checkpoints
 store only the labeled features, targets, source indices, and settings.
 See the [KNN experiment](../experiments/2026-12-01_knn-probe/README.md).
+
+## Downstream classification metrics
+
+Both probes use `score_predictions` in
+`src/cpsc5800project/training/probe_metrics.py` to evaluate their predicted
+class IDs on the full validation and optional held-out test partitions.
+
+| Metric field | Definition |
+|---|---|
+| `accuracy` | Top-1 accuracy: correct predicted classes divided by the number of images |
+| `macro_f1` | Mean of the per-class F1 scores |
+| `macro_precision` | Mean of the per-class precision scores |
+| `macro_recall` | Mean of the per-class recall scores |
+
+Each image has equal weight for top-1 accuracy. Each class has equal
+weight for the macro scores, including the minority classes. For each
+class, precision is TP / (TP + FP), recall is TP / (TP + FN), and F1 is
+2TP / (2TP + FP + FN). Macro-F1 is the mean of the individual class F1
+scores, not the harmonic mean of macro precision and macro recall.
+
+Use `precision_recall_fscore_support` from scikit-learn with
+`average="macro"`, `labels=classifier.classes_`, and `zero_division=0`.
+An undefined score for a known class contributes zero to its macro mean.
+Reject evaluation targets or predictions outside the classifier's class
+set. Record correct predictions and the total image count alongside the
+four metrics, which all range from 0 to 1.
+
+The existing `val_accuracy` and `test_accuracy` fields remain top-1
+accuracy. The new fields use the corresponding `val_` or `test_` prefix.
+Select C and k using validation top-1 accuracy only. Report all four
+metrics on the test split only with `--evaluate-test`, after model
+selection. Earlier runs retain their original results; new runs include
+the macro scores.
+
+## Embedding organization analysis
+
+`fit_kmeans` in `src/cpsc5800project/analysis/representation.py` fits
+scikit-learn K-means independently on each encoder's raw 2,048-dimensional
+training features, converted to CPU float32. No per-image class targets
+are used in fitting. The cluster count is fixed at the dataset's class
+count (10 for EuroSAT, 9 for PathMNIST).
+
+| Setting | Value |
+|---|---|
+| Distance | Euclidean |
+| Initialization | k-means++ |
+| Algorithm | Lloyd |
+| Initializations | 10 |
+| Maximum iterations | 300 |
+| Random seed | Source split seed unless overridden by `--analysis-seed` |
+
+`evaluate_kmeans` assigns held-out embeddings to the fitted centroids.
+Use `adjusted_rand_score` and `normalized_mutual_info_score` (arithmetic
+normalization) to compare assignments with gold class labels. ARI ranges
+from negative values to 1, with 0 indicating chance-level agreement. NMI
+ranges from 0 to 1. Both scores are invariant to cluster-ID permutations.
+The full validation partition supplies the default scores; `--evaluate-test`
+scores the same centroids on the untouched test partition.
+
+`project_embeddings` fits independent two-dimensional UMAP and t-SNE
+projections on the same unlabeled validation sample for the two encoders.
+Use up to 2,000 uniformly sampled source images, Euclidean distance,
+UMAP with 15 neighbors, minimum distance 0.1, random initialization,
+one job and `compatibility_layout=True`, and t-SNE with perplexity 30,
+PCA initialization and automatic learning rate. Limit the neighbor
+count and perplexity to the sample
+size minus one. Use the analysis seed for both methods. The UMAP
+implementation comes from the `umap-learn` dependency in `uv.lock`.
+Gold labels determine plot colors, not projection coordinates. The
+projections are qualitative and independently oriented; use ARI/NMI for
+quantitative comparison. See the
+[embedding-organization experiment](../experiments/2026-12-01_embedding-organization/README.md).

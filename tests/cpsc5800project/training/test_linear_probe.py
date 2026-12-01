@@ -44,6 +44,7 @@ def test_learns_multiclass_linear_probe_and_breaks_validation_ties():
     assert torch.equal(train, before)
     score = evaluate_linear_probe(selected.classifier, val, val_targets)
     assert (score.correct, score.count, score.accuracy) == (6, 6, 1.0)
+    assert score.macro_f1 == score.macro_precision == score.macro_recall == 1.0
 
 
 def test_stronger_l2_regularization_shrinks_weights():
@@ -101,6 +102,9 @@ def test_selects_best_validation_candidate_without_fitting_validation(
     assert fitted == [0.1, 1, 10]
     assert selected.trial.c == 1
     assert trials[0].validation.accuracy == pytest.approx(1 / 3)
+    assert trials[0].validation.macro_precision == pytest.approx(1 / 9)
+    assert trials[0].validation.macro_recall == pytest.approx(1 / 3)
+    assert trials[0].validation.macro_f1 == pytest.approx(1 / 6)
     assert not trials[-1].converged
     assert trials[-1].validation is None
 
