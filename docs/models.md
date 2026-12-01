@@ -71,3 +71,66 @@ CPU tensors can be used as inputs to a trainable downstream probe.
 
 The experiment entry point and output format are documented in
 [the ResNet-50 SSCL experiment](../experiments/2026-11-25_resnet50-sscl/README.md).
+
+## Downstream linear probe
+
+`select_linear_probe` in `src/cpsc5800project/training/linear_probe.py`
+fits multinomial logistic regression on the raw 2,048-dimensional encoder
+features. The model is a single affine mapping from features to class
+logits (10 classes for EuroSAT and 9 for PathMNIST). Both encoders remain
+frozen; the projection head is not used. No feature scaling is fitted.
+
+Use scikit-learn's `LogisticRegression` with the L-BFGS solver, an
+unpenalized intercept, and the default L2 weight penalty. Scikit-learn is
+pinned in `uv.lock` through MedMNIST. For feature vector \(z_i\), class
+target \(y_i\), probe weight matrix \(W\), and bias \(b\), the objective is
+the multiclass negative log-likelihood plus an L2 penalty on \(W\):
+
+\[
+-\sum_i \log \operatorname{softmax}(Wz_i+b)_{y_i}
++\frac{1}{2C}\lVert W\rVert_F^2.
+\]
+
+| Setting | Value |
+|---|---|
+| Training labels | Stratified 1% or 10% of the training split |
+| C (inverse regularization strength) | 0.001, 0.01, 0.1, 1, 10, 100, 1000 |
+| Iteration limit | 1,000 |
+| Selection metric | Full-validation accuracy |
+| Selection tie break | Smaller C (stronger regularization) |
+
+Fit each C separately for each encoder and label fraction. Candidates
+that produce a scikit-learn `ConvergenceWarning` are recorded but excluded
+from selection. The winning classifier remains fitted only on the
+labeled training subset. The default run computes no test metrics; the
+`--evaluate-test` option scores the selected classifiers after all model
+selection is complete. See the
+[linear-probe experiment](../experiments/2026-12-01_linear-probe/README.md).
+
+## Downstream K-nearest-neighbor probe
+
+`select_knn_probe` in `src/cpsc5800project/training/knn.py` fits
+scikit-learn's `KNeighborsClassifier` on the raw 2,048-dimensional frozen
+features. KNN stores the selected labeled training embeddings and class
+targets as a reference set. There is no optimizer or additional trainable
+head. A prediction uses the majority class among the k nearest references.
+Scikit-learn resolves equal class vote counts in class-ID order.
+
+| Setting | Value |
+|---|---|
+| Training references | Stratified 1% or 10% of the training split |
+| Feature input | Raw pooled features, converted to CPU float32 |
+| Neighbor search | Brute force |
+| Distance metric | Euclidean (optional cosine distance, fixed per run) |
+| Voting | Uniform (equal weight per neighbor) |
+| k candidates | 1, 3, 5, 7, 11, 15, 31 |
+| Selection metric | Full-validation accuracy |
+| Selection tie break | Smaller k |
+
+Select k independently for each encoder and label fraction. Use the same
+training reference indices as the linear probe when the source run and
+label seed match. The default run reports validation scores only. Use
+`--evaluate-test` after finalizing the search to score the four selected
+classifiers on the untouched test partition. The selected checkpoints
+store only the labeled features, targets, source indices, and settings.
+See the [KNN experiment](../experiments/2026-12-01_knn-probe/README.md).

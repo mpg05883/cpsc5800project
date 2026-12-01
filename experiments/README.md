@@ -8,6 +8,8 @@ Each date-prefixed folder is a self-contained experiment with its own `README.md
 | 2026-11-17 | `2026-11-17_gqa-eda` | Scaffolded | EDA of GQA: paper Figures 5 and 6, token counts, scene graph plots |
 | 2026-11-24 | `2026-11-24_image-datasets-eda` | Scaffolded | EuroSAT and PathMNIST: image grids, class balance, label budgets, RGB statistics |
 | 2026-11-25 | `2026-11-25_resnet50-sscl` | Implemented | Frozen ImageNet ResNet-50 baseline, unlabeled SSCL adaptation, paired embeddings |
+| 2026-12-01 | `2026-12-01_linear-probe` | Implemented | L2 logistic regression on frozen baseline and SSCL embeddings with 1% and 10% labels |
+| 2026-12-01 | `2026-12-01_knn-probe` | Implemented | K-nearest-neighbor classification on frozen baseline and SSCL embeddings with 1% and 10% labels |
 
 ## Convention
 - Create a new `YYYY-MM-DD_<short-name>/` folder for each experiment — don't rewrite old ones.
