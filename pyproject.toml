@@ -20,6 +20,7 @@ dependencies = [
     "networkx>=3.6.1",
     "torchvision>=0.21",
     "medmnist>=3.0",
+    "umap-learn>=0.6.0",
 ]
 
 [build-system]

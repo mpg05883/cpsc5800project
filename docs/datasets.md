@@ -248,6 +248,45 @@ training order. Validation and test keep all images and labels.
 Keep validation for model selection and reserve test for final evaluation.
 Do not use validation or test images during contrastive adaptation.
 
+### Downstream probe data alignment
+
+The linear-probe and KNN experiments read the dataset and split seed from the
+source SSCL run's `config.json` (normally seed 42). Each experiment calls
+`DatasetSplits.labeled_train` once for each of the two label fractions,
+using the split seed unless `--label-seed` is supplied. The two encoders
+use exactly the same selected source indices and class targets per fraction.
+Use the same source run and label seed for both classification methods
+to obtain identical labeled subsets. KNN stores only this selected subset
+as its reference set; it does not search the unlabeled training images.
+
+`load_paired_embeddings` in
+`src/cpsc5800project/data/probe_embeddings.py` verifies the source indices
+against the complete dataset partition before joining the selected views
+to both embedding matrices by source index. Partial SSCL runs, duplicate
+indices, and indices belonging to another partition are rejected. No image
+preprocessing or additional data splitting is performed at this stage.
+Only the selected training labels are supplied to classifier fitting.
+Model selection uses the full validation split; the test embeddings are
+loaded for final evaluation only when `--evaluate-test` is supplied.
+
+### Representation-analysis data alignment
+
+The embedding-organization experiment reuses the same complete paired
+embeddings. It fits K-means on the full training feature matrices,
+without attaching individual class targets. The class metadata supplies
+the number of clusters. Use `load_paired_embeddings` and its `select`
+method to align held-out assignments with gold labels for ARI and NMI.
+Test scoring requires `--evaluate-test` and occurs after fitting both
+clustering models and the requested validation projections.
+
+`sample_projection_rows` in
+`src/cpsc5800project/analysis/representation.py` selects a uniform random
+sample of up to 2,000 validation images without replacement. The analysis
+seed defaults to the source split seed. UMAP and t-SNE use the same
+selected source indices for both encoders. Labels supply plot colors
+only. The 1% and 10% labeled training subsets do not limit this unsupervised
+analysis.
+
 ### SSCL preprocessing
 
 The ResNet-50 SSCL experiment uses `build_adaptation_loader` in

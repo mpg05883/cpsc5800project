@@ -71,3 +71,138 @@ CPU tensors can be used as inputs to a trainable downstream probe.
 
 The experiment entry point and output format are documented in
 [the ResNet-50 SSCL experiment](../experiments/2026-11-25_resnet50-sscl/README.md).
+
+## Downstream linear probe
+
+`select_linear_probe` in `src/cpsc5800project/training/linear_probe.py`
+fits multinomial logistic regression on the raw 2,048-dimensional encoder
+features. The model is a single affine mapping from features to class
+logits (10 classes for EuroSAT and 9 for PathMNIST). Both encoders remain
+frozen; the projection head is not used. No feature scaling is fitted.
+
+Use scikit-learn's `LogisticRegression` with the L-BFGS solver, an
+unpenalized intercept, and the default L2 weight penalty. Scikit-learn is
+pinned in `uv.lock` through MedMNIST. For feature vector \(z_i\), class
+target \(y_i\), probe weight matrix \(W\), and bias \(b\), the objective is
+the multiclass negative log-likelihood plus an L2 penalty on \(W\):
+
+\[
+-\sum_i \log \operatorname{softmax}(Wz_i+b)_{y_i}
++\frac{1}{2C}\lVert W\rVert_F^2.
+\]
+
+| Setting | Value |
+|---|---|
+| Training labels | Stratified 1% or 10% of the training split |
+| C (inverse regularization strength) | 0.001, 0.01, 0.1, 1, 10, 100, 1000 |
+| Iteration limit | 1,000 |
+| Selection metric | Full-validation accuracy |
+| Selection tie break | Smaller C (stronger regularization) |
+
+Fit each C separately for each encoder and label fraction. Candidates
+that produce a scikit-learn `ConvergenceWarning` are recorded but excluded
+from selection. The winning classifier remains fitted only on the
+labeled training subset. The default run computes no test metrics; the
+`--evaluate-test` option scores the selected classifiers after all model
+selection is complete. See the
+[linear-probe experiment](../experiments/2026-12-01_linear-probe/README.md).
+
+## Downstream K-nearest-neighbor probe
+
+`select_knn_probe` in `src/cpsc5800project/training/knn.py` fits
+scikit-learn's `KNeighborsClassifier` on the raw 2,048-dimensional frozen
+features. KNN stores the selected labeled training embeddings and class
+targets as a reference set. There is no optimizer or additional trainable
+head. A prediction uses the majority class among the k nearest references.
+Scikit-learn resolves equal class vote counts in class-ID order.
+
+| Setting | Value |
+|---|---|
+| Training references | Stratified 1% or 10% of the training split |
+| Feature input | Raw pooled features, converted to CPU float32 |
+| Neighbor search | Brute force |
+| Distance metric | Euclidean (optional cosine distance, fixed per run) |
+| Voting | Uniform (equal weight per neighbor) |
+| k candidates | 1, 3, 5, 7, 11, 15, 31 |
+| Selection metric | Full-validation accuracy |
+| Selection tie break | Smaller k |
+
+Select k independently for each encoder and label fraction. Use the same
+training reference indices as the linear probe when the source run and
+label seed match. The default run reports validation scores only. Use
+`--evaluate-test` after finalizing the search to score the four selected
+classifiers on the untouched test partition. The selected checkpoints
+store only the labeled features, targets, source indices, and settings.
+See the [KNN experiment](../experiments/2026-12-01_knn-probe/README.md).
+
+## Downstream classification metrics
+
+Both probes use `score_predictions` in
+`src/cpsc5800project/training/probe_metrics.py` to evaluate their predicted
+class IDs on the full validation and optional held-out test partitions.
+
+| Metric field | Definition |
+|---|---|
+| `accuracy` | Top-1 accuracy: correct predicted classes divided by the number of images |
+| `macro_f1` | Mean of the per-class F1 scores |
+| `macro_precision` | Mean of the per-class precision scores |
+| `macro_recall` | Mean of the per-class recall scores |
+
+Each image has equal weight for top-1 accuracy. Each class has equal
+weight for the macro scores, including the minority classes. For each
+class, precision is TP / (TP + FP), recall is TP / (TP + FN), and F1 is
+2TP / (2TP + FP + FN). Macro-F1 is the mean of the individual class F1
+scores, not the harmonic mean of macro precision and macro recall.
+
+Use `precision_recall_fscore_support` from scikit-learn with
+`average="macro"`, `labels=classifier.classes_`, and `zero_division=0`.
+An undefined score for a known class contributes zero to its macro mean.
+Reject evaluation targets or predictions outside the classifier's class
+set. Record correct predictions and the total image count alongside the
+four metrics, which all range from 0 to 1.
+
+The existing `val_accuracy` and `test_accuracy` fields remain top-1
+accuracy. The new fields use the corresponding `val_` or `test_` prefix.
+Select C and k using validation top-1 accuracy only. Report all four
+metrics on the test split only with `--evaluate-test`, after model
+selection. Earlier runs retain their original results; new runs include
+the macro scores.
+
+## Embedding organization analysis
+
+`fit_kmeans` in `src/cpsc5800project/analysis/representation.py` fits
+scikit-learn K-means independently on each encoder's raw 2,048-dimensional
+training features, converted to CPU float32. No per-image class targets
+are used in fitting. The cluster count is fixed at the dataset's class
+count (10 for EuroSAT, 9 for PathMNIST).
+
+| Setting | Value |
+|---|---|
+| Distance | Euclidean |
+| Initialization | k-means++ |
+| Algorithm | Lloyd |
+| Initializations | 10 |
+| Maximum iterations | 300 |
+| Random seed | Source split seed unless overridden by `--analysis-seed` |
+
+`evaluate_kmeans` assigns held-out embeddings to the fitted centroids.
+Use `adjusted_rand_score` and `normalized_mutual_info_score` (arithmetic
+normalization) to compare assignments with gold class labels. ARI ranges
+from negative values to 1, with 0 indicating chance-level agreement. NMI
+ranges from 0 to 1. Both scores are invariant to cluster-ID permutations.
+The full validation partition supplies the default scores; `--evaluate-test`
+scores the same centroids on the untouched test partition.
+
+`project_embeddings` fits independent two-dimensional UMAP and t-SNE
+projections on the same unlabeled validation sample for the two encoders.
+Use up to 2,000 uniformly sampled source images, Euclidean distance,
+UMAP with 15 neighbors, minimum distance 0.1, random initialization,
+one job and `compatibility_layout=True`, and t-SNE with perplexity 30,
+PCA initialization and automatic learning rate. Limit the neighbor
+count and perplexity to the sample
+size minus one. Use the analysis seed for both methods. The UMAP
+implementation comes from the `umap-learn` dependency in `uv.lock`.
+Gold labels determine plot colors, not projection coordinates. The
+projections are qualitative and independently oriented; use ARI/NMI for
+quantitative comparison. See the
+[embedding-organization experiment](../experiments/2026-12-01_embedding-organization/README.md).
