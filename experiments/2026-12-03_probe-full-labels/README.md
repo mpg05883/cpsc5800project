@@ -10,7 +10,7 @@ ImageNet ResNet-50 embeddings (baseline) and SSCL-adapted embeddings at
 as labels increase. The hypothesis is in
 [the writeup](../../notes/writeups/probe-full-labels.md).
 
-Status: planned. No code in this experiment exists yet.
+Status: implemented and tested on generated features. No real-data run yet.
 
 ## Setup
 
@@ -48,28 +48,32 @@ within each cell on the validation split only.
 - Read test features only with `--evaluate-test`, after the search is final.
   Never refit on validation labels.
 
-## Implementation plan (not done)
+## Implementation
 
-1. Add `100%` to `FRACTIONS` in each probe runner. Prefer a `--fractions`
-   argument with default `0.01 0.10 1.0`. Keep the existing experiments
-   unchanged. Add a new `run.py` here that reuses `select_linear_probe` and
-   `select_knn_probe` from `src/cpsc5800project/training/`.
-2. Add a scaler option to the logistic regression path. Put reusable code
-   in `src/cpsc5800project/training/` and add tests that mirror
-   `tests/cpsc5800project/training/`.
-3. Add `cli/2026-12-03_probe-full-labels/` with a CPU `submit.sh` and
-   `run.sh` that source `cli/utils/utils.sh`.
-4. Add `view_results.ipynb`. Pull runs from W&B and plot accuracy against
-   label fraction.
-5. Run with synthetic features first, then real embeddings. The 100%
-   logistic regression fits are the slowest step. Check the time of one
-   PathMNIST fit before submitting the full job.
-
-No new dependency is needed. scikit-learn is already pinned in `uv.lock`.
+- `run.py` fits all four variants in one run, reusing `select_linear_probe`
+  and `select_knn_probe` from `src/cpsc5800project/training/`.
+- `src/cpsc5800project/training/scaling.py` adds `fit_standardizer`. It
+  matches scikit-learn's `StandardScaler` (population standard deviation).
+  A zero-variance feature keeps a scale of one.
+- `--fractions` defaults to `0.01 0.1 1.0`. Other fractions in (0, 1] work
+  without code changes, for the follow-up in the writeup.
+- `--variants` selects a subset of `logreg-raw`, `logreg-scaled`,
+  `knn-euclidean` and `knn-cosine` (default: all four).
+- Existing experiments are unchanged. scikit-learn is already pinned in
+  `uv.lock`, so no dependency changed.
 
 ## Run
 
-Not implemented. The planned commands follow the existing experiments:
+Run from the repository root. The generated-feature tests need no real
+images, weights, GPU or W&B access:
+
+```bash
+uv run --locked pytest tests/cpsc5800project/training/test_scaling.py \
+    tests/cpsc5800project/training/test_probe_full_labels_integration.py
+```
+
+For real data, set `EMBEDDING_DIR` to a completed SSCL run directory and
+repeat for EuroSAT and PathMNIST:
 
 ```bash
 EMBEDDING_DIR=experiments/2026-11-25_resnet50-sscl/results/eurosat/RUN_ID
@@ -77,16 +81,42 @@ uv run --locked python experiments/2026-12-03_probe-full-labels/run.py \
     --embedding-dir "$EMBEDDING_DIR"
 ```
 
-Use `--real` only after approval for an online W&B run.
+On a cluster, submit a CPU job (4 CPUs, 32 GB, 12 h limit):
+
+```bash
+bash cli/2026-12-03_probe-full-labels/submit.sh --embedding-dir "$EMBEDDING_DIR"
+```
+
+Each dataset has 168 candidate fits with the default grids (4 variants × 3
+fractions × 2 encoders × 7 values). The 100% PathMNIST fits are the slowest:
+89,996 rows of 2,048 features. Check the log time of the first fits before
+planning more runs. Add `--evaluate-test` only for final evaluation. Add
+`--real` only after approval for an online W&B run.
+
+Success is indicated by `Probes complete:`, a `summary.json` file with 24
+probes, and a `done.done` marker from the Slurm job.
 
 ## Results format
 
 Results go to a new `results/<dataset>/<run-id>/` directory. The runner
-does not overwrite existing results. The planned files match the linear
-probe: `config.json`, `labeled_indices.json`, `validation_trials.csv`,
-`probes/`, and `summary.json`. The `config.json` file records the source
-embedding run ID, seeds, and Git commit.
+does not overwrite existing results or write to `data/`.
+
+| File | Contents |
+|---|---|
+| `config.json` | Arguments, seeds, class order, source config, scikit-learn version, Git revision |
+| `labeled_indices.json` | Source indices per fraction (`1%`, `10%`, `100%`), shared by both encoders |
+| `validation_trials.csv` | One row per candidate: variant, encoder, fraction, `param` (`c` or `k`), value, convergence, validation scores |
+| `probes/{variant}_{encoder}_{pct}pct.pt` | Logistic regression: weight, bias, classes, `C`. KNN: source indices, `k`, metric |
+| `summary.json` | The 24 selected probes with validation and optional test scores |
+
+Scaled probes also store `scaler_mean` and `scaler_std`. KNN checkpoints
+hold source indices instead of reference features, to avoid copying up to
+737 MB per file. Rebuild the references from the SSCL embedding files with
+these indices.
 
 ## Observations
 
-None yet. No measured result is claimed.
+Local validation on 2026-12-03: the 10 new tests passed (4 scaler tests and
+6 runner tests, covering both datasets, all four variants, three fractions,
+and the test-evaluation opt-in). No real-data run exists. No measured result
+is claimed.

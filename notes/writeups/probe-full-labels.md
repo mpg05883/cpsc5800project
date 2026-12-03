@@ -38,3 +38,9 @@ for each encoder.
 Compare the scaled and unscaled logistic regression to see whether the
 earlier no-scaling choice affected the encoder comparison. Do not claim a
 gain from a single seed.
+
+## Follow-up
+
+After the initial results, we might test other label fractions, such as 0.5%,
+5%, or 25%. Choose them from where the SSCL gap changes most between 1%,
+10% and 100%.

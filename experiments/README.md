@@ -11,7 +11,7 @@ Each date-prefixed folder is a self-contained experiment with its own `README.md
 | 2026-12-01 | `2026-12-01_linear-probe` | Implemented | L2 logistic regression on frozen baseline and SSCL embeddings with 1% and 10% labels |
 | 2026-12-01 | `2026-12-01_knn-probe` | Implemented | K-nearest-neighbor classification on frozen baseline and SSCL embeddings with 1% and 10% labels |
 | 2026-12-01 | `2026-12-01_embedding-organization` | Implemented | K-means, ARI/NMI, and UMAP/t-SNE analysis of frozen encoder embeddings |
-| 2026-12-03 | `2026-12-03_probe-full-labels` | Planned | Linear and KNN probes at 1%, 10% and 100% labels, with scaled and cosine variants |
+| 2026-12-03 | `2026-12-03_probe-full-labels` | Implemented | Linear and KNN probes at 1%, 10% and 100% labels, with scaled and cosine variants |
 
 ## Convention
 - Create a new `YYYY-MM-DD_<short-name>/` folder for each experiment — don't rewrite old ones.
