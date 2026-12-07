@@ -1,6 +1,7 @@
 """Build generated downstream inputs without reading any real images."""
 
 import torch
+from PIL import Image
 from torch.utils.data import Dataset
 
 from cpsc5800project.data.image_classification import (
@@ -46,3 +47,33 @@ def write_embeddings(directory, name, view):
         },
         directory / f"{name}_embeddings.pt",
     )
+
+
+class _SolidImages(Dataset):
+    """One flat color per class, so image statistics are predictable."""
+
+    def __init__(self, labels):
+        self._labels = labels
+
+    def __getitem__(self, index):
+        label = self._labels[index]
+        return Image.new("RGB", (64, 64), (25 * label, 100, 200)), label
+
+
+def image_splits(seed):
+    """The synthetic PathMNIST layout with decodable images."""
+    splits = synthetic_splits("pathmnist", seed)
+    views = {
+        name: ImageClassificationDataset(
+            _SolidImages(view.targets),
+            view.indices,
+            view.targets,
+            view.classes,
+        )
+        for name, view in (
+            ("train", splits.train),
+            ("val", splits.val),
+            ("test", splits.test),
+        )
+    }
+    return DatasetSplits(**views, seed=seed)
