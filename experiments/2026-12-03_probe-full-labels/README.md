@@ -10,7 +10,7 @@ ImageNet ResNet-50 embeddings (baseline) and SSCL-adapted embeddings at
 as labels increase. The hypothesis is in
 [the writeup](../../notes/writeups/probe-full-labels.md).
 
-Status: implemented and tested on generated features. No real-data run yet.
+Status: real-data runs complete for both datasets (single seed).
 
 ## Setup
 
@@ -114,9 +114,80 @@ hold source indices instead of reference features, to avoid copying up to
 737 MB per file. Rebuild the references from the SSCL embedding files with
 these indices.
 
+## Results
+
+Two online runs on 2026-12-03, both with `--evaluate-test`:
+
+| Dataset | Slurm job | W&B run ID |
+|---|---|---|
+| EuroSAT RGB | 35628653 | `3bp7i0vt` |
+| PathMNIST | 35628654 | `uu5utltr` |
+
+Both runs used split seed 42, label seed 42, scikit-learn 1.9.1 and code
+commit `4d31d0a` with `code_dirty: true`. The source SSCL runs (jobs
+34779582 and 34799950) used commit `7444e60`, also with `code_dirty: true`.
+
+Each score cell is `baseline / SSCL` in percent.
+
+### EuroSAT RGB
+
+| Variant | Labels | Val accuracy | Test accuracy | Val macro-F1 | Test macro-F1 |
+|---|---:|---:|---:|---:|---:|
+| `logreg-raw` | 1% | 88.93 / 92.11 | 88.11 / 91.15 | 88.63 / 92.01 | 87.73 / 90.88 |
+| `logreg-raw` | 10% | 94.63 / 95.81 | 93.70 / 95.37 | 94.41 / 95.69 | 93.54 / 95.31 |
+| `logreg-raw` | 100% | 96.85 / 97.41 | 96.48 / 97.74 | 96.69 / 97.32 | 96.36 / 97.69 |
+| `logreg-scaled` | 1% | 87.48 / 91.48 | 87.00 / 90.41 | 86.91 / 91.21 | 86.49 / 90.03 |
+| `logreg-scaled` | 10% | 94.00 / 95.96 | 93.33 / 95.52 | 93.81 / 95.85 | 93.14 / 95.39 |
+| `logreg-scaled` | 100% | 96.15 / 97.19 | 96.00 / 97.70 | 95.97 / 97.09 | 95.85 / 97.65 |
+| `knn-euclidean` | 1% | 78.56 / 87.19 | 78.63 / 86.30 | 76.96 / 86.51 | 77.00 / 85.64 |
+| `knn-euclidean` | 10% | 88.33 / 94.04 | 87.67 / 93.59 | 87.75 / 93.83 | 86.74 / 93.36 |
+| `knn-euclidean` | 100% | 93.11 / 96.37 | 93.04 / 95.81 | 92.71 / 96.25 | 92.65 / 95.68 |
+| `knn-cosine` | 1% | 80.15 / 89.33 | 80.44 / 88.30 | 78.52 / 88.88 | 78.92 / 87.70 |
+| `knn-cosine` | 10% | 88.93 / 94.41 | 88.26 / 93.30 | 88.23 / 94.24 | 87.29 / 93.07 |
+| `knn-cosine` | 100% | 93.22 / 96.30 | 93.15 / 96.30 | 92.76 / 96.15 | 92.70 / 96.20 |
+
+### PathMNIST
+
+| Variant | Labels | Val accuracy | Test accuracy | Val macro-F1 | Test macro-F1 |
+|---|---:|---:|---:|---:|---:|
+| `logreg-raw` | 1% | 90.54 / 97.40 | 89.43 / 90.33 | 90.65 / 97.37 | 85.12 / 86.58 |
+| `logreg-raw` | 10% | 93.90 / 98.69 | 90.10 / 92.08 | 93.97 / 98.69 | 86.35 / 88.85 |
+| `logreg-raw` | 100% | 95.98 / 99.55 | 90.77 / 92.79 | 96.05 / 99.55 | 87.26 / 90.62 |
+| `logreg-scaled` | 1% | 89.46 / 97.51 | 89.09 / 90.46 | 89.64 / 97.49 | 84.90 / 86.66 |
+| `logreg-scaled` | 10% | 93.55 / 98.74 | 90.26 / 91.73 | 93.63 / 98.74 | 86.50 / 88.91 |
+| `logreg-scaled` | 100% | 95.68 / 99.45 | 91.04 / 92.56 | 95.73 / 99.44 | 87.57 / 90.18 |
+| `knn-euclidean` | 1% | 83.44 / 96.85 | 81.04 / 85.36 | 83.65 / 96.82 | 75.24 / 80.55 |
+| `knn-euclidean` | 10% | 91.03 / 98.66 | 85.79 / 87.73 | 91.15 / 98.66 | 81.32 / 83.65 |
+| `knn-euclidean` | 100% | 94.51 / 99.43 | 87.41 / 89.33 | 94.56 / 99.43 | 83.20 / 86.25 |
+| `knn-cosine` | 1% | 84.15 / 97.11 | 80.77 / 87.10 | 84.30 / 97.08 | 75.01 / 83.01 |
+| `knn-cosine` | 10% | 91.38 / 98.76 | 85.89 / 88.58 | 91.47 / 98.75 | 81.15 / 85.09 |
+| `knn-cosine` | 100% | 94.66 / 99.42 | 87.91 / 90.07 | 94.72 / 99.42 | 83.70 / 86.89 |
+
 ## Observations
 
-Local validation on 2026-12-03: the 10 new tests passed (4 scaler tests and
-6 runner tests, covering both datasets, all four variants, three fractions,
-and the test-evaluation opt-in). No real-data run exists. No measured result
-is claimed.
+These results come from a single seed. Treat them as preliminary.
+
+- SSCL scores higher than the baseline in all 24 comparisons (dataset,
+  variant and label fraction), on both validation and test accuracy.
+- EuroSAT: the SSCL test accuracy gain shrinks as labels increase, for all
+  four variants. This is consistent with the hypothesis.
+- PathMNIST: the test gain shrinks for KNN but not for logistic regression
+  (`logreg-raw`: 0.91, 1.98 and 2.02 points at 1%, 10% and 100%).
+- PathMNIST validation scores are much higher than test scores. For SSCL
+  `logreg-raw` at 100%, accuracy is 99.55 on validation and 92.79 on test.
+  A likely cause, not checked here, is that the official test images come
+  from a different clinical center.
+- Logistic regression scores higher than KNN on test accuracy for each
+  dataset, label fraction and encoder.
+- Feature scaling does not change which encoder scores higher.
+- Two PathMNIST fits did not converge in 1,000 iterations (`logreg-raw`,
+  baseline, 100% labels, `C` = 100 and 1000). They were not selected.
+- Test scores have been inspected. Choose any further label fractions or
+  settings from validation scores only.
+
+The score tables above come from `selected_probe` records in W&B.
+`view_results.ipynb` retrieves the same runs.
+
+Local validation on 2026-12-03 on generated features: the 10 new tests
+passed (4 scaler tests and 6 runner tests, covering both datasets, all four
+variants, three fractions, and the test-evaluation opt-in).
