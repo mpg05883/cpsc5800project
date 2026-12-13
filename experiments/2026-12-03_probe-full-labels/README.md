@@ -177,6 +177,19 @@ These results come from a single seed. Treat them as preliminary.
   `logreg-raw` at 100%, accuracy is 99.55 on validation and 92.79 on test.
   A likely cause, not checked here, is that the official test images come
   from a different clinical center.
+- PathMNIST has a domain shift between train/val and test.
+  `analyze_domain_shift.py` (Slurm job 36444645) compared the images. The
+  mean RGB values are close (train 0.741, 0.533, 0.706; test 0.727, 0.535,
+  0.709). The pixel intensity histograms are not: train and val overlap
+  almost exactly, while test has sharp spikes at fixed intensities and a
+  rise at 1.0 in blue. For `logreg-raw` at 100% labels, per-class recall
+  from validation to test falls most for `cancer-associated stroma`
+  (baseline 0.907 to 0.591, SSCL 0.987 to 0.513). SSCL also falls on
+  `normal colon mucosa` (0.997 to 0.833) and `mucus` (0.994 to 0.918).
+  The histograms fit a different stain, scanner or image processing for
+  the test images. This cause is not confirmed. Results are in
+  `results/domain-shift/pathmnist/36444645/` and in W&B run
+  `dsblu8my` (`upload_domain_shift.py`).
 - Logistic regression scores higher than KNN on test accuracy for each
   dataset, label fraction and encoder.
 - Feature scaling does not change which encoder scores higher.
