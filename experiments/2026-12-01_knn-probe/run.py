@@ -214,7 +214,7 @@ def run_experiment(args: argparse.Namespace) -> None:
     source = _source_config(args.embedding_dir)
     args.k_values = validate_knn_settings(args.k_values, args.metric)
     dataset = source["dataset"]
-    split_seed = source["seed"]
+    split_seed = source.get("split_seed", source["seed"])
     label_seed = split_seed if args.label_seed is None else args.label_seed
     if args.output_dir is None:
         run_id = os.environ.get("SLURM_JOB_ID") or datetime.now(
@@ -283,7 +283,7 @@ def run_experiment(args: argparse.Namespace) -> None:
             argparse.Namespace(**config, wandb_mode="online"),
             job_type="evaluate",
             name=f"{dataset}-{args.output_dir.name}",
-            group=EXPERIMENT,
+            group=args.wandb_group,
             config=create_slurm_config(),
         )
 
@@ -355,6 +355,11 @@ def main(argv: list[str] | None = None) -> None:
         "--evaluate-test",
         action="store_true",
         help="Evaluate selected probes after the search is finalized.",
+    )
+    parser.add_argument(
+        "--wandb-group",
+        default=EXPERIMENT,
+        help="W&B run group (default: this experiment's name).",
     )
     parser.add_argument(
         "--real", action="store_true", help="Enable online W&B tracking."

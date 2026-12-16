@@ -172,7 +172,7 @@ def run_experiment(args: argparse.Namespace) -> None:
     loaders = {"eurosat": load_eurosat, "pathmnist": load_pathmnist}
     splits = loaders[args.dataset](
         root=args.data_root,
-        seed=args.seed,
+        seed=args.split_seed,
         download=False,
         train_transform=preprocessing,
         eval_transform=preprocessing,
@@ -220,7 +220,7 @@ def run_experiment(args: argparse.Namespace) -> None:
             argparse.Namespace(**config, wandb_mode="online"),
             job_type="training",
             name=f"{args.dataset}-{args.output_dir.name}",
-            group=EXPERIMENT,
+            group=args.wandb_group,
             config=create_slurm_config(),
         )
 
@@ -297,6 +297,11 @@ def main(argv: list[str] | None = None) -> None:
         help="Default: experiments/<experiment>/results/checkpoints.",
     )
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument(
+        "--split-seed",
+        type=int,
+        help="Dataset split seed (default: --seed).",
+    )
     parser.add_argument("--epochs", type=int, default=20)
     parser.add_argument("--lr", type=float, default=1e-4)
     parser.add_argument("--temperature", type=float, default=0.2)
@@ -310,8 +315,15 @@ def main(argv: list[str] | None = None) -> None:
         type=int,
         help="Development only: limit images in each partition.",
     )
+    parser.add_argument(
+        "--wandb-group",
+        default=EXPERIMENT,
+        help="W&B run group (default: this experiment's name).",
+    )
     parser.add_argument("--real", action="store_true")
     args = parser.parse_args(argv)
+    if args.split_seed is None:
+        args.split_seed = args.seed
     if args.output_dir is None:
         run_id = os.environ.get("SLURM_JOB_ID") or datetime.now(
             timezone.utc

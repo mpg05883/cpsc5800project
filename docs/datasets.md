@@ -207,6 +207,12 @@ predefined partitions for PathMNIST. The default seed is **42**. Record
 the seed and code commit in each experiment; use the same split for every
 label fraction and baseline.
 
+The SSCL runner separates the two sources of randomness. `--split-seed`
+selects the partitions and defaults to `--seed`, which controls training
+randomness. Downstream runners read `split_seed` from the source
+`config.json`, or `seed` for runs made before the flag existed. Multi-seed
+reruns keep the split seed at 42.
+
 | Dataset | Training | Validation | Test | Construction |
 |---|---:|---:|---:|---|
 | EuroSAT RGB | 21,600 | 2,700 | 2,700 | `stratified_split_indices`, seed 42 |
