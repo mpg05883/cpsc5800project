@@ -1,6 +1,6 @@
 #!/bin/bash
-# Print (--dry-run) or submit (--real) all 46 jobs. The 32 downstream
-# tasks for seeds 43-46 start only after all 8 SSCL tasks succeed. The 6
+# Print (--dry-run) or submit (--real) all 26 jobs. The 16 downstream
+# tasks for seeds 43-46 start only after all 8 SSCL tasks succeed. The 2
 # seed 42 tasks use existing embeddings and start at once. --real logs to
 # W&B. Set DATA_ROOT if the datasets are not in <repo>/data, and SEED42_ROOT
 # if the original SSCL results are not next to DATA_ROOT.
@@ -15,7 +15,7 @@ case "${1:-}" in
     for task in {0..7}; do
         DRY_RUN=1 SLURM_ARRAY_TASK_ID=$task bash "${SCRIPT_DIR}/sscl.sh"
     done
-    for task in {0..37}; do
+    for task in {0..17}; do
         DRY_RUN=1 SLURM_ARRAY_TASK_ID=$task bash "${SCRIPT_DIR}/downstream.sh"
     done
     ;;
@@ -33,16 +33,16 @@ case "${1:-}" in
         fi
     done
     mkdir -p experiments/2026-12-15_multi-seed-rerun/logs
-    seed42_id="$(sbatch --parsable --array=32-37 --time=04:00:00 "${SCRIPT_DIR}/downstream.sh")"
+    seed42_id="$(sbatch --parsable --array=16-17 --time=04:00:00 "${SCRIPT_DIR}/downstream.sh")"
     echo "Seed 42 array: ${seed42_id%%;*}"
     sscl_id="$(sbatch --parsable "${SCRIPT_DIR}/sscl.sh")"
     sscl_id="${sscl_id%%;*}"
     echo "SSCL array: ${sscl_id}"
     dependency=(--dependency="afterok:${sscl_id}" --kill-on-invalid-dep=yes)
-    dec1_id="$(sbatch --parsable --array=0-23 --time=04:00:00 \
+    dec1_id="$(sbatch --parsable --array=0-7 --time=04:00:00 \
         "${dependency[@]}" "${SCRIPT_DIR}/downstream.sh")"
     echo "Dec 1 array: ${dec1_id%%;*}"
-    dec3_id="$(sbatch --parsable --array=24-31 --time=12:00:00 \
+    dec3_id="$(sbatch --parsable --array=8-15 --time=03:00:00 \
         "${dependency[@]}" "${SCRIPT_DIR}/downstream.sh")"
     echo "Dec 3 array: ${dec3_id%%;*}"
     ;;

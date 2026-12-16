@@ -1,10 +1,12 @@
 #!/bin/bash
 # Array task: one downstream experiment for one dataset and seed.
-# Tasks 0-31: 4 experiments x 2 datasets x 4 seeds (43-46), on the new
-# SSCL embeddings. Tasks 32-37: the 3 Dec 1 experiments x 2 datasets at
-# seed 42, on the embeddings of the original SSCL jobs in SEED42_ROOT.
-# Submit with submit.sh, which sets each experiment's original time limit
-# (4 h for Dec 1, 12 h for Dec 3). With DRY_RUN=1, print the command and exit.
+# Tasks 0-7: embedding organization, and tasks 8-15: probes at all label
+# fractions, each for 2 datasets x 4 seeds (43-46) on the new SSCL
+# embeddings. Tasks 16-17: embedding organization at seed 42, on the
+# embeddings of the original SSCL jobs in SEED42_ROOT. The Dec 3 probes
+# cover the Dec 1 linear and KNN probes, so those have no tasks.
+# Submit with submit.sh, which sets each experiment's time limit (4 h for
+# embedding organization, 3 h for the Dec 3 probes). With DRY_RUN=1, print the command and exit.
 
 #SBATCH --job-name=multi-seed-downstream
 #SBATCH --partition=day
@@ -12,16 +14,15 @@
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=32G
-#SBATCH --time=12:00:00
-#SBATCH --array=0-31
+#SBATCH --time=04:00:00
+#SBATCH --array=0-15
 #SBATCH --output=experiments/2026-12-15_multi-seed-rerun/logs/%x-%A_%a.out
 #SBATCH --error=experiments/2026-12-15_multi-seed-rerun/logs/%x-%A_%a.err
 
 set -euo pipefail
 experiment="2026-12-15_multi-seed-rerun"
-sources=(2026-12-01_linear-probe 2026-12-01_knn-probe
-    2026-12-01_embedding-organization 2026-12-03_probe-full-labels)
-seed_flags=(--label-seed --label-seed --analysis-seed --label-seed)
+sources=(2026-12-01_embedding-organization 2026-12-03_probe-full-labels)
+seed_flags=(--analysis-seed --label-seed)
 datasets=(eurosat pathmnist)
 seeds=(43 44 45 46)
 
@@ -31,14 +32,14 @@ seed42_root="${SEED42_ROOT:-$(dirname "$data_root")/experiments/2026-11-25_resne
 results="experiments/${experiment}/results"
 
 task="${SLURM_ARRAY_TASK_ID:?Set by Slurm, or by hand for a dry run.}"
-if ((task < 32)); then
+if ((task < 16)); then
     which=$((task / 8))
     dataset_id=$((task / 4 % 2))
     dataset="${datasets[dataset_id]}"
     seed="${seeds[task % 4]}"
     embeddings="${results}/sscl/${dataset}/seed${seed}"
 else
-    which=$(((task - 32) / 2))
+    which=0
     dataset_id=$((task % 2))
     dataset="${datasets[dataset_id]}"
     seed=42

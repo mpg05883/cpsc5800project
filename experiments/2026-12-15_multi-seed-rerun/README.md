@@ -3,9 +3,11 @@
 ## Objective
 
 Rerun five experiments on seeds 43, 44, 45 and 46, so that each result can
-be reported over five seeds (with the original seed 42). The three Dec 1
-experiments had no tracked seed 42 runs, so this experiment also runs them
-at seed 42, on the embeddings of the original SSCL jobs (34779582 for
+be reported over five seeds (with the original seed 42). The Dec 3 probes
+contain the Dec 1 linear probe (`logreg-raw`) and KNN probe
+(`knn-euclidean`) at 1% and 10% labels, so those two experiments are not run
+separately. Their results come from the Dec 3 runs. Embedding organization
+had no tracked seed 42 runs, so this experiment also runs it at seed 42, on the embeddings of the original SSCL jobs (34779582 for
 EuroSAT, 34799950 for PathMNIST):
 
 - [ResNet-50 SSCL](../2026-11-25_resnet50-sscl/README.md)
@@ -18,13 +20,13 @@ Status: scaffolded. No real runs yet.
 
 ## Setup
 
-This experiment has no runner of its own. It calls the five existing
-`run.py` files. For each seed `S`:
+This experiment has no runner of its own. It calls the existing `run.py`
+files of the SSCL, embedding organization and Dec 3 probe experiments. For each seed `S`:
 
 | Stage | Varies | Fixed |
 |---|---|---|
 | SSCL | `--seed S` | `--split-seed 42`, all hyperparameters |
-| Linear, KNN and full-label probes | SSCL embeddings, `--label-seed S` | split, search grids |
+| Probes at all label fractions | SSCL embeddings, `--label-seed S` | split, search grids |
 | Embedding organization | SSCL embeddings, `--analysis-seed S` | split, analysis settings |
 
 The EuroSAT partitions are identical in all five seeds. PathMNIST uses the
@@ -43,7 +45,7 @@ From the root of a clean checkout on Bouchet, with `.env` in place. Set
 seed 42 embeddings are read from `experiments/2026-11-25_resnet50-sscl/results`
 next to `DATA_ROOT`. Set `SEED42_ROOT` if they are elsewhere.
 
-Print the 46 commands without submitting anything:
+Print the 26 commands without submitting anything:
 
 ```bash
 bash cli/2026-12-15_multi-seed-rerun/submit.sh --dry-run
@@ -55,12 +57,18 @@ Submit the four arrays with online W&B tracking (needs approval):
 DATA_ROOT=/path/to/data bash cli/2026-12-15_multi-seed-rerun/submit.sh --real
 ```
 
-Time limits match the original experiments: 24 h for SSCL, 4 h for the three
-Dec 1 experiments and 12 h for the Dec 3 experiment.
+Time limits come from the W&B runtimes of the seed 42 runs, with margin for
+slower nodes and seeds:
 
-The 6 seed 42 tasks start at once. The 32 downstream tasks for seeds 43-46
+| Jobs | Slowest seed 42 run | Time limit |
+|---|---|---:|
+| SSCL | 6 h 24 min (PathMNIST, `pe433uc1`) | 12 h |
+| Dec 3 probes | 1 h 5 min (PathMNIST, `uu5utltr`) | 3 h |
+| Embedding organization | no previous run; original limit kept | 4 h |
+
+The 2 seed 42 tasks start at once. The 16 downstream tasks for seeds 43-46
 start after all 8 SSCL tasks succeed. If an SSCL task fails, Slurm cancels
-those 32 tasks.
+those 16 tasks.
 
 To retry after a failure, wait until none of these jobs is running. Move the failed task's partial `seed<S>` directory
 aside. For SSCL, also move that task's checkpoints (match both the dataset

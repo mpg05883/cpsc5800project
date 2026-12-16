@@ -10,7 +10,7 @@
 #SBATCH --gpus=1
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=32G
-#SBATCH --time=24:00:00
+#SBATCH --time=12:00:00
 #SBATCH --array=0-7
 #SBATCH --output=experiments/2026-12-15_multi-seed-rerun/logs/%x-%A_%a.out
 #SBATCH --error=experiments/2026-12-15_multi-seed-rerun/logs/%x-%A_%a.err
