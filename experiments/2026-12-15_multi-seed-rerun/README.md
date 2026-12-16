@@ -53,9 +53,12 @@ DATA_ROOT=/path/to/data bash cli/2026-12-15_multi-seed-rerun/submit.sh --real
 The downstream array starts after all 8 SSCL tasks succeed. If an SSCL task
 fails, Slurm cancels the downstream array.
 
-Runners refuse to reuse an output directory or checkpoint name. To retry a
-failed task, first move its partial `seed<S>` directory (and, for SSCL, any
-checkpoints with that seed) aside.
+To retry after a failure, move the failed task's partial `seed<S>` directory
+aside. For SSCL, also move that task's checkpoints (match both the dataset
+and the seed in the file name). Then run `submit.sh --real` again. Tasks
+whose output directory already holds a `summary.json` skip themselves.
+`summary.json` is written before the last W&B calls, so also check that each
+W&B run finished.
 
 ## Outputs
 

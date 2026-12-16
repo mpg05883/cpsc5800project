@@ -45,6 +45,11 @@ if [[ -z "${SLURM_JOB_ID:-}" ]]; then
 fi
 
 source ./cli/utils/utils.sh
+output="${results}/sscl/${dataset}/seed${seed}"
+if [[ -f "${output}/summary.json" ]]; then
+    log_info "Already complete, skipping: ${output}"
+    exit 0
+fi
 load_env_vars
 export PATH="$HOME/.local/bin:$PATH"
 export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-4}"
