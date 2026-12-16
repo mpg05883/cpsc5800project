@@ -12,6 +12,8 @@
 #SBATCH --mem=32G
 #SBATCH --time=12:00:00
 #SBATCH --array=0-7
+#SBATCH --mail-user=mike.gee@yale.edu
+#SBATCH --mail-type=END,FAIL
 #SBATCH --output=experiments/2026-12-15_multi-seed-rerun/logs/%x-%A_%a.out
 #SBATCH --error=experiments/2026-12-15_multi-seed-rerun/logs/%x-%A_%a.err
 
