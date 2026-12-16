@@ -1,6 +1,8 @@
 #!/bin/bash
 # Array task: one downstream experiment for one dataset and seed.
-# 32 tasks: 4 experiments x 2 datasets x 4 seeds (43-46).
+# Tasks 0-31: 4 experiments x 2 datasets x 4 seeds (43-46), on the new
+# SSCL embeddings. Tasks 32-37: the 3 Dec 1 experiments x 2 datasets at
+# seed 42, on the embeddings of the original SSCL jobs in SEED42_ROOT.
 # Submit with submit.sh. With DRY_RUN=1, print the command and exit.
 
 #SBATCH --job-name=multi-seed-downstream
@@ -22,17 +24,31 @@ seed_flags=(--label-seed --label-seed --analysis-seed --label-seed)
 datasets=(eurosat pathmnist)
 seeds=(43 44 45 46)
 
-task="${SLURM_ARRAY_TASK_ID:?Set by Slurm, or by hand for a dry run.}"
-which=$((task / 8))
-source_experiment="${sources[which]}"
-dataset="${datasets[task / 4 % 2]}"
-seed="${seeds[task % 4]}"
+seed42_jobs=(34779582 34799950)
+data_root="${DATA_ROOT:-$PWD/data}"
+seed42_root="${SEED42_ROOT:-$(dirname "$data_root")/experiments/2026-11-25_resnet50-sscl/results}"
 results="experiments/${experiment}/results"
 
+task="${SLURM_ARRAY_TASK_ID:?Set by Slurm, or by hand for a dry run.}"
+if ((task < 32)); then
+    which=$((task / 8))
+    dataset_id=$((task / 4 % 2))
+    dataset="${datasets[dataset_id]}"
+    seed="${seeds[task % 4]}"
+    embeddings="${results}/sscl/${dataset}/seed${seed}"
+else
+    which=$(((task - 32) / 2))
+    dataset_id=$((task % 2))
+    dataset="${datasets[dataset_id]}"
+    seed=42
+    embeddings="${seed42_root}/${dataset}/${seed42_jobs[dataset_id]}"
+fi
+source_experiment="${sources[which]}"
+
 cmd=(uv run --locked python "experiments/${source_experiment}/run.py"
-    --embedding-dir "${results}/sscl/${dataset}/seed${seed}"
+    --embedding-dir "$embeddings"
     "${seed_flags[which]}" "$seed"
-    --data-root "${DATA_ROOT:-$PWD/data}"
+    --data-root "$data_root"
     --output-dir "${results}/${source_experiment}/${dataset}/seed${seed}"
     --wandb-group "${experiment}/${source_experiment}"
     --evaluate-test --real)

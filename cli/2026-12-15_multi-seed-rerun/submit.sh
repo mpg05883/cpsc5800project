@@ -1,7 +1,9 @@
 #!/bin/bash
-# Print (--dry-run) or submit (--real) all 40 jobs. The 32 downstream
-# tasks start only after all 8 SSCL tasks succeed. --real logs to W&B.
-# Set DATA_ROOT if the datasets are not in <repo>/data.
+# Print (--dry-run) or submit (--real) all 46 jobs. The 32 downstream
+# tasks for seeds 43-46 start only after all 8 SSCL tasks succeed. The 6
+# seed 42 tasks use existing embeddings and start at once. --real logs to
+# W&B. Set DATA_ROOT if the datasets are not in <repo>/data, and SEED42_ROOT
+# if the original SSCL results are not next to DATA_ROOT.
 set -euo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd -- "${SCRIPT_DIR}/../.." && pwd)"
@@ -13,7 +15,7 @@ case "${1:-}" in
     for task in {0..7}; do
         DRY_RUN=1 SLURM_ARRAY_TASK_ID=$task bash "${SCRIPT_DIR}/sscl.sh"
     done
-    for task in {0..31}; do
+    for task in {0..37}; do
         DRY_RUN=1 SLURM_ARRAY_TASK_ID=$task bash "${SCRIPT_DIR}/downstream.sh"
     done
     ;;
@@ -22,7 +24,17 @@ case "${1:-}" in
         echo "DATA_ROOT is not a directory: $DATA_ROOT" >&2
         exit 1
     fi
+    seed42_root="${SEED42_ROOT:-$(dirname "$DATA_ROOT")/experiments/2026-11-25_resnet50-sscl/results}"
+    for run in eurosat/34779582 pathmnist/34799950; do
+        if [[ ! -f "${seed42_root}/${run}/config.json" ]]; then
+            echo "Seed 42 embeddings not found: ${seed42_root}/${run}" >&2
+            echo "Set SEED42_ROOT to the original SSCL results folder." >&2
+            exit 1
+        fi
+    done
     mkdir -p experiments/2026-12-15_multi-seed-rerun/logs
+    seed42_id="$(sbatch --parsable --array=32-37 "${SCRIPT_DIR}/downstream.sh")"
+    echo "Seed 42 array: ${seed42_id%%;*}"
     sscl_id="$(sbatch --parsable "${SCRIPT_DIR}/sscl.sh")"
     sscl_id="${sscl_id%%;*}"
     echo "SSCL array: ${sscl_id}"

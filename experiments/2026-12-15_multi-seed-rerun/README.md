@@ -3,7 +3,10 @@
 ## Objective
 
 Rerun five experiments on seeds 43, 44, 45 and 46, so that each result can
-be reported over five seeds (with the original seed 42):
+be reported over five seeds (with the original seed 42). The three Dec 1
+experiments had no tracked seed 42 runs, so this experiment also runs them
+at seed 42, on the embeddings of the original SSCL jobs (34779582 for
+EuroSAT, 34799950 for PathMNIST):
 
 - [ResNet-50 SSCL](../2026-11-25_resnet50-sscl/README.md)
 - [Linear probe](../2026-12-01_linear-probe/README.md)
@@ -36,24 +39,27 @@ deviations therefore do not measure the same sources of variance.
 ## Run
 
 From the root of a clean checkout on Bouchet, with `.env` in place. Set
-`DATA_ROOT` to the existing dataset directory if it is not `<repo>/data`.
+`DATA_ROOT` to the existing dataset directory if it is not `<repo>/data`. The
+seed 42 embeddings are read from `experiments/2026-11-25_resnet50-sscl/results`
+next to `DATA_ROOT`. Set `SEED42_ROOT` if they are elsewhere.
 
-Print the 40 commands without submitting anything:
+Print the 46 commands without submitting anything:
 
 ```bash
 bash cli/2026-12-15_multi-seed-rerun/submit.sh --dry-run
 ```
 
-Submit both arrays with online W&B tracking (needs approval):
+Submit the three arrays with online W&B tracking (needs approval):
 
 ```bash
 DATA_ROOT=/path/to/data bash cli/2026-12-15_multi-seed-rerun/submit.sh --real
 ```
 
-The downstream array starts after all 8 SSCL tasks succeed. If an SSCL task
-fails, Slurm cancels the downstream array.
+The 6 seed 42 tasks start at once. The 32 downstream tasks for seeds 43-46
+start after all 8 SSCL tasks succeed. If an SSCL task fails, Slurm cancels
+those 32 tasks.
 
-To retry after a failure, move the failed task's partial `seed<S>` directory
+To retry after a failure, wait until none of these jobs is running. Move the failed task's partial `seed<S>` directory
 aside. For SSCL, also move that task's checkpoints (match both the dataset
 and the seed in the file name). Then run `submit.sh --real` again. Tasks
 whose output directory already holds a `summary.json` skip themselves.
