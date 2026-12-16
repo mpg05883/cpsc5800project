@@ -49,11 +49,14 @@ Print the 46 commands without submitting anything:
 bash cli/2026-12-15_multi-seed-rerun/submit.sh --dry-run
 ```
 
-Submit the three arrays with online W&B tracking (needs approval):
+Submit the four arrays with online W&B tracking (needs approval):
 
 ```bash
 DATA_ROOT=/path/to/data bash cli/2026-12-15_multi-seed-rerun/submit.sh --real
 ```
+
+Time limits match the original experiments: 24 h for SSCL, 4 h for the three
+Dec 1 experiments and 12 h for the Dec 3 experiment.
 
 The 6 seed 42 tasks start at once. The 32 downstream tasks for seeds 43-46
 start after all 8 SSCL tasks succeed. If an SSCL task fails, Slurm cancels

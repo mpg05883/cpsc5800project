@@ -3,7 +3,8 @@
 # Tasks 0-31: 4 experiments x 2 datasets x 4 seeds (43-46), on the new
 # SSCL embeddings. Tasks 32-37: the 3 Dec 1 experiments x 2 datasets at
 # seed 42, on the embeddings of the original SSCL jobs in SEED42_ROOT.
-# Submit with submit.sh. With DRY_RUN=1, print the command and exit.
+# Submit with submit.sh, which sets each experiment's original time limit
+# (4 h for Dec 1, 12 h for Dec 3). With DRY_RUN=1, print the command and exit.
 
 #SBATCH --job-name=multi-seed-downstream
 #SBATCH --partition=day

@@ -33,14 +33,18 @@ case "${1:-}" in
         fi
     done
     mkdir -p experiments/2026-12-15_multi-seed-rerun/logs
-    seed42_id="$(sbatch --parsable --array=32-37 "${SCRIPT_DIR}/downstream.sh")"
+    seed42_id="$(sbatch --parsable --array=32-37 --time=04:00:00 "${SCRIPT_DIR}/downstream.sh")"
     echo "Seed 42 array: ${seed42_id%%;*}"
     sscl_id="$(sbatch --parsable "${SCRIPT_DIR}/sscl.sh")"
     sscl_id="${sscl_id%%;*}"
     echo "SSCL array: ${sscl_id}"
-    down_id="$(sbatch --parsable --dependency="afterok:${sscl_id}" \
-        --kill-on-invalid-dep=yes "${SCRIPT_DIR}/downstream.sh")"
-    echo "Downstream array: ${down_id%%;*}"
+    dependency=(--dependency="afterok:${sscl_id}" --kill-on-invalid-dep=yes)
+    dec1_id="$(sbatch --parsable --array=0-23 --time=04:00:00 \
+        "${dependency[@]}" "${SCRIPT_DIR}/downstream.sh")"
+    echo "Dec 1 array: ${dec1_id%%;*}"
+    dec3_id="$(sbatch --parsable --array=24-31 --time=12:00:00 \
+        "${dependency[@]}" "${SCRIPT_DIR}/downstream.sh")"
+    echo "Dec 3 array: ${dec3_id%%;*}"
     ;;
 *)
     echo "Usage: bash $0 --dry-run | --real" >&2
