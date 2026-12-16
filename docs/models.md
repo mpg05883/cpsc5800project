@@ -168,6 +168,15 @@ metrics on the test split only with `--evaluate-test`, after model
 selection. Earlier runs retain their original results; new runs include
 the macro scores.
 
+## Full-label probes and feature scaling
+
+`experiments/2026-12-03_probe-full-labels/run.py` repeats the linear and KNN
+probes at 1%, 10% and 100% labels. Its `logreg-scaled` variant uses
+`fit_standardizer` in `src/cpsc5800project/training/scaling.py`. The scaler
+is fitted on the labeled training subset of each encoder and fraction, then
+applied to validation and test features. The `knn-cosine` variant changes
+only the distance. Other settings follow the sections above.
+
 ## Embedding organization analysis
 
 `fit_kmeans` in `src/cpsc5800project/analysis/representation.py` fits
