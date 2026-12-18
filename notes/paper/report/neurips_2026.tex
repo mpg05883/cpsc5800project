@@ -1,0 +1,297 @@
+\documentclass{article}
+
+% if you need to pass options to natbib, use, e.g.:
+%     \PassOptionsToPackage{numbers, compress}{natbib}
+% before loading neurips_2026
+
+% The authors should use one of these tracks.
+% Before accepting by the NeurIPS conference, select one of the options below.
+% 0. "default" for submission
+% \usepackage{neurips_2026}
+% the "default" option is equal to the "main" option, which is used for the Main Track with double-blind reviewing.
+% 1. "main" option is used for the Main Track
+ % \usepackage[main]{neurips_2026}
+% 2. "position" option is used for the Position Paper Track
+%  \usepackage[position]{neurips_2026}
+% 3. "eandd" option is used for the Evaluations & Datasets Track
+ % \usepackage[eandd]{neurips_2026}
+% 4. "creativeai" option is used for the Creative AI Track
+%  \usepackage[creativeai]{neurips_2026}
+% 5. "sglblindworkshop" option is used for the Workshop with single-blind reviewing
+ % \usepackage[sglblindworkshop]{neurips_2026}
+% 6. "dblblindworkshop" option is used for the Workshop with double-blind reviewing
+%  \usepackage[dblblindworkshop]{neurips_2026}
+% 7. "education" option is used for the Education Track
+%  \usepackage[education]{neurips_2026}
+
+
+% After being accepted, the authors should add "final" behind the track to compile a camera-ready version.
+% 1. Main Track
+ % \usepackage[main, final]{neurips_2026}
+% 2. Position Paper Track
+%  \usepackage[position, final]{neurips_2026}
+% 3. Evaluations & Datasets Track
+ % \usepackage[eandd, final]{neurips_2026}
+% 4. Creative AI Track
+%  \usepackage[creativeai, final]{neurips_2026}
+% 5. Workshop with single-blind reviewing
+%  \usepackage[sglblindworkshop, final]{neurips_2026}
+% 6. Workshop with double-blind reviewing
+%  \usepackage[dblblindworkshop, final]{neurips_2026}
+% Note. For the workshop paper template, both \title{} and \workshoptitle{} are required, with the former indicating the paper title shown in the title and the latter indicating the workshop title displayed in the footnote.
+% For workshops (5., 6.), the authors should add the name of the workshop, "\workshoptitle" command is used to set the workshop title.
+% \workshoptitle{WORKSHOP TITLE}
+% 7. Education Track
+% \usepackage[education, final]{neurips_2026}
+
+% "preprint" option is used for arXiv or other preprint submissions
+ \usepackage[preprint]{neurips_2026}
+
+% to avoid loading the natbib package, add option nonatbib:
+%    \usepackage[nonatbib]{neurips_2026}
+
+\usepackage[utf8]{inputenc} % allow utf-8 input
+\usepackage[T1]{fontenc}    % use 8-bit T1 fonts
+\usepackage{hyperref}       % hyperlinks
+\usepackage{url}            % simple URL typesetting
+\usepackage{booktabs}       % professional-quality tables
+\usepackage{amsfonts}       % blackboard math symbols
+\usepackage{nicefrac}       % compact symbols for 1/2, etc.
+\usepackage{microtype}      % microtypography
+\usepackage{xcolor}         % colors
+\usepackage{amsmath}
+
+
+\newcommand{\jen}[1]{\textcolor{cyan}{[Jen: #1]}}
+\newcommand{\mike}[1]{\textcolor{red}{[Mike: #1]}}
+
+% Note. For the workshop paper template, both \title{} and \workshoptitle{} are required, with the former indicating the paper title shown in the title and the latter indicating the workshop title displayed in the footnote. 
+\title{Self-Supervised Contrastive Learning for Domain Adaptation in Image Classification}
+
+
+% The \author macro works with any number of authors. There are two commands
+% used to separate the names and addresses of multiple authors: \And and \AND.
+%
+% Using \And between authors leaves it to LaTeX to determine where to break the
+% lines. Using \AND forces a line break at that point. So, if LaTeX puts 3 of 4
+% authors names on the first line, and the last on the second line, try using
+% \AND instead of \And before the third author name.
+
+
+\author{%
+  Jennifer Zhang 
+  % \thanks{Use footnote for providing further information
+  %   about author (webpage, alternative address)---\emph{not} for acknowledging
+  %   funding agencies.} \\
+  % Department of Computer Science\\
+  % Yale University\\
+  % Pittsburgh, PA 15213 \\
+  % \texttt{jennifer.zhang.yz2579@yale.edu} \\
+  % examples of more authors
+  \qquad
+  Mike Gee \\
+  Yale University \\
+  % Address \\
+  % \texttt{email} \\
+  % \AND
+  % Coauthor \\
+  % Affiliation \\
+  % Address \\
+  % \texttt{email} \\
+  % \And
+  % Coauthor \\
+  % Affiliation \\
+  % Address \\
+  % \texttt{email} \\
+  % \And
+  % Coauthor \\
+  % Affiliation \\
+  % Address \\
+  % \texttt{email} \\
+}
+
+
+\begin{document}
+
+
+\maketitle
+
+
+% \begin{abstract}
+%   The abstract paragraph should be indented \nicefrac{1}{2}~inch (3~picas) on both the left- and right-hand margins. Use 10~point type, with a vertical spacing (leading) of 11~points. The word \textbf{Abstract} must be centered, bold, and in point size 12. Two line spaces precede the abstract. The abstract must be limited to one paragraph.
+% \end{abstract}
+
+
+
+\section{Problem Statement}
+
+% 1. Introduction: Many applications require us to adapt a general-purpose model to a specialized domain. 
+% 2. Problem: Specialized domains often have a lot of unlabeled data. Labeling this data requires domain experts, which takes time and money. 
+
+When adapting general-purpose models for image classification in specialized domains, a standard approach is to start with a large, pretrained image model and fine-tune it on the target domain using images with gold (human-annotated) labels. However, specialized domains, like satellite and medical imaging, often lack gold labels. Furthermore, labeling images via human annotation requires domain experts, which costs substantial time and money. Because of this, the lack of gold-labeled images can often be a bottleneck when adapting general-purpose image models to specialized domains.
+
+% 3. Novel insight: instead of using human-annotated labels (gold labels), what if we use machine-generated labels (silver labels)? 
+% 4. Motivation: to start with unlabeled data and generate silver labels, we use self-supervised contrastive learning (SSCL). 
+Instead of relying on gold labels, we argue for using silver (machine-generated) labels to provide supervision when gold labels are scarce or unavailable. This motivates our use of self-supervised contrastive learning (SSCL) to facilitate representation learning for adapting general-purpose image models to specialized domains. In image classification, SSCL constructs supervision signals from augmented views of images to encourage an encoder to learn representations that are invariant to these transformations without requiring class annotations. We hypothesize that adapting a pretrained encoder through SSCL allows it to capture domain-specific visual features, and therefore produce representations to distinguish categories and improve downstream classification performance with limited labeled data.
+
+% 5. RQ: does fine-tuning a pre-trained model with SSCL improve performance? 
+We therefore ask: \emph{does fine-tuning a general purpose pretrained model with SSCL improve
+its performance on image classification in a specialized domain?} Formally, our null $H_0$ and alternative $H_1$ hypotheses are :
+\begin{itemize}
+  \item $H_0$: Fine-tuning a pretrained encoder with SSCL does not outperform
+        the same encoder without fine-tuning.
+  \item $H_1$: Fine-tuning with SSCL produces a statistically significant
+        improvement in performance.
+\end{itemize}
+
+\section{General approach}
+
+\subsection{Background: Self-Supervised Contrastive Learning}
+% Include diagram of SimCLR style pipeline
+Self-supervised contrastive learning (SSCL) learns meaningful representations
+without human labels by guiding a model towards pulling together the embeddings of similar images (\textit{positive pairs}) and pushing apart the embeddings of dissimilar images (\textit{negative pairs}) in latent space. 
+
+A \textit{positive pair} consists of two random augmentations of the same image and acts as a silver label. The augmentations teach the encoder to learn the underlying structure that makes the two augmented images similar, like a dog's fur texture or the shape of its ears, without paying attention to surface-level details like the dog's orientation or small changes in brightness and contrast. 
+
+A \textit{negative pair} consists of two random augmentations of different images, typically drawn from the same training batch. By pushing negative pairs apart, the the encoder maps different images to different embeddings, so the embeddings only stay close for views of the same image. For example, two crops of the same photo of a dog should end up close together in latent space, while a crop of a dog and a crop of a photo of an apple should end up far apart in latent space.
+
+SSCL is typically used with encoder models, which map images to latent representations. Both augmented images are passed through the same encoder. During training, a small projection head in the form of a multi-layer perceptron (MLP) is often attached to the encoder, and a contrastive objective is applied to the MLP projection head's outputs to learn this shared latent space. The contrastive objective measures how similar two embeddings are in latent space  via metrics like cosine similarity or Euclidean distance. Loss is low when positive pairs are more similar in latent space to each other than to negative pairs, so optimizing the contrastive objective encourages the encoder to move positive pairs close together and negative pairs far apart. Because the contrastive objective only depends on positive and negative pairs, it does not  require gold labels. After training, the MLP projection head is discarded, the encoder's weights are frozen, and the encoder's embeddings are used for downstream tasks.
+
+\subsection{Methodology}
+Our methodology uses SSCL to facilitate representation learning in the target domain when fine-tuning a pretrained image encoder, freezes its weights, and then uses a linear probe on the frozen encoder's embeddings to perform image classification.
+
+\subsubsection{Fine-tuning}
+We start with ResNet-50 \cite{he2015deepresiduallearningimage} as our image encoder, which was pretrained with supervision on ImageNet and contains 25.5M parameters, and fine-tune it with SSCL on our dataset's training images without using any gold labels. Each image is augmented twice to produce a positive pair by randomly applying augmentations like cropping, color jittering, and Gaussian blurring. Our fine-tuning objective is \textit{NT-Xent (normalized temperature-scaled cross entropy) loss} \cite{chen2020simpleframeworkcontrastivelearning}. Given a batch of $N$ images,
+we create two augmented views of each image, yielding $2N$ views total. Let $\mathbf{z_i}, \mathbf{z_i} \in \mathbb{R}^d$ be the latent representations for views $i$ and $j$ respectively, and let
+$\mathrm{sim}(\mathbf{u}, \mathbf{v}) = \frac{\mathbf{u}^\top \mathbf{v}}{\lVert  \mathbf{u} \rVert \, \lVert \mathbf{v} \rVert}$ be cosine similarity between two vectors $\mathbf{u}, \mathbf{v} \in \mathbb{R}^d$. For a positive pair $(i, j)$, the NT-Xent loss is defined as 
+
+\begin{equation}
+  \ell_{i,j} = -\log
+  \frac{\exp\! \left( \mathrm{sim}(z_i, z_j) / \tau \right)}
+       {\sum_{k=1}^{2N} \mathbb{I}_{[k \neq i]}\,
+        \exp\!\left(\mathrm{sim}(z_i, z_k)/\tau\right)}
+\end{equation}
+
+where $\tau$ is the temperature hyperparameter and $\mathbb{I}_{[k \neq i]}$ is 1
+when $k \neq i$. The numerator $\exp\! \left( \mathrm{sim}(z_i, z_j) / \tau \right)$ rewards high similarity between the two views of the same image. The denominator $\sum_{k=1}^{2N} \mathbb{I}_{[k \neq i]}\, \exp\!\left(\mathrm{sim}(z_i, z_k)/\tau\right)$  sums over all other views $k \neq i$ in the batch, so the other $2N-2$ views in the batch act as negatives.  
+% \jen{Do we produce negative pairs?}
+
+\subsubsection{Inference}
+After fine-tuning ResNet-50, we discard the MLP projection head and freeze the encoder's weights. Then, we train a linear probe in the form of a logistic regression classifier with $\mathcal{L}_2$-regularization that uses image embeddings produced by the frozen encoder as features and the image's gold labels as targets. It should be noted that only the linear probe uses gold labels — the pretrained encoder does not use gold labels when it is fine-tuned with SSCL. We then evaluate the linear probe on the test split, and it's accuracy to evaluate the quality of the embeddings during fine-tuning. We will also train a linear probe on the embeddings of an encoder that has not been fine-tuned, and use its performance on the test split as a baseline for the linear probe that is trained on the embeddings from the fine-tuned encoder to see how much SSCL improves the quality of the encoder's embeddings .
+
+\subsubsection{Potential Challenges}
+
+% Finding the right choice of data augmentations
+One challenge we may face is finding the right choice of augmentations to apply to the images. Augmentations determine which image properties the encoder treats as irrelevant, so poorly chosen augmentations can hurt the fine-tuning process. Augmentations that are too strong, like cropping the object of interest, can significantly change an image's semantic content and cause \textit{over-invariance}, where the encoder discards important features that are needed for the downstream classification task. To mitigate over-invariance, we plan to use a controlled augmentation recipe that consists of random cropping such that the object remains visible, mild color jittering with no hue shift, and light Gaussian blur.
+
+Another challenge is determining how difficult the images in negative pairs should be to separate. A negative pair is easy when one image's embedding is already far from the other image's embedding, so the loss for that pair is near zero and it contributes very little to the loss signal. Because negatives are sampled at random from the batch, they might be easy to separate, especially for a pretrained encoder that already has some base knowledge. To address this, we plan to use hard negatives, or negative samples that are similar to the positive sample in latent space, but belong to a different class. Such hard negatives will be mined with existing methods \cite{kalantidis2020hardnegativemixingcontrastive, robinson2021contrastivelearninghardnegative}
+
+\section{Data}
+
+\subsection{Dataset Description}
+We use two publicly available image datasets from distinct specialized domains to investigate whether SSCL can improve the domain-specific representations of pretrained image encoders.
+
+\textbf{EuroSAT RGB.} EuroSAT \cite{helber2019eurosat} is a satellite image dataset from Sentinel-2 imagery. It contains $27,000$ RGB images with a spatial resolution of $64\times64$ pixels. It covers $10$ land-use and land-cover categories, including forests, residential areas, industrial areas, and agricultural land. We select EuroSAT because satellite imagery differs substantially from the natural images typically used for ImageNet pretraining, which makes it suitable for evaluating self-supervised domain adaptation.
+
+\textbf{MedMNIST.} MedMIST \cite{yang2023medmnist} is a collection of biomedical image datasets. It has $107,180$ RGB histopathology images from colorectal tissue, classified into $9$ tissue categories. We use $64\times64$ image resolution to maintain a consistent input resolution across both datasets. This dataset provides a second specialized domain with different visual characteristics. It allows us to analyze whether SSCL-based domain adaptation generalizes beyond satellite imagery.
+
+\subsection{Dataset Split}
+
+We use two label-scarcity setting: $1\%$ and $10\%$ labeled training data. These settings simulate domains where collecting images is feasible but obtaining annotations is expensive. 
+
+
+Specifically, during self-supervised contrastive adaptation, the encoder will have access to $100\%$ of the training images without labels. We then apply the $1\%$ and $10\%$ restrictions to downstream classification head training. This allows us to investigate whether unlabeled domain-specific data can improve classification performance when only a small number of labeled examples are available.
+
+For EuroSAT, we split each dataset into 80\%/10\%/10\% train/validation/test sets and use  stratified sampling to preserve the original class distribution. For MedMNIST, we use the predefined training, validation, and test partitions provided by the dataset. Dataset split detail is in Table \ref{tab:dataset_splits}.
+
+
+\begin{table}[!ht]
+    \centering
+    \caption{\textbf{Dataset splits and labeled training subsets.}
+    The $1\%$ and $10\%$ labeled subsets are sampled from the
+    training set for classification head. The full training partition
+    is used for self-supervised contrastive learning, while the $1\%$ and $10\%$ labeled subsets are for classification head training. Validation labels will be used for model selection and hyperparameter tuning, and test labels will be reserved for final evaluation.}
+    \label{tab:dataset_splits}
+    \small
+    \begin{tabular}{lrrrrr}
+        \toprule
+        Dataset & Training & Validation & Test
+        & 1\% Labeled & 10\% Labeled \\
+        \midrule
+        EuroSAT RGB & 21,600 & 2,700 & 2,700 & 216 & 2,160 \\
+        PathMNIST   & 89,996 & 10,004 & 7,180 & $\sim$900 & $\sim$9,000 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Cross-Domain Analysis}
+We conduct experiments independently on EuroSAT and MedMNIST to investigate whether the effectiveness of SSCL can generalize to other domains.
+
+The datasets represent two distinct forms of domain shift relative to ImageNet: satellite imagery and medical histopathology. For each dataset, we measure the improvement on inherent image representation learning and downstream tasks. As an additional experiment, we examine cross-domain representation transfer by adapting an encoder on one dataset and evaluating its representations on the other dataset using a newly trained classification head. This helps determine whether contrastive adaptation learns broadly transferable visual features or predominantly domain-specific representations.
+
+\section{Measure of success}
+
+We primarily evaluate whether SSCL improves the downstream classification performance and representation quality. 
+
+\paragraph{Evaluation Protocal}
+We compare the original pretrained encoder and the SSCL-tuned encoder using two methods: linear probing and k-nearest neighbors (k-NN). For linear probing, we freeze each encoder and train a logistic-regression classifier on its embeddings. For k-NN, we classify images using cosine similarity to labeled training embeddings. 
+
+We evaluate both under $1\%$ and $10\%$ labeled-data conditions. We use class-stratified labeled subsets and ensure that the original and tuned encoders receive identical labeled examples within each experimental seed. We use full training set for SSCL without labels.
+
+
+For fair comparison, we use the same pretrained backbone, image preprocessing, downstream evaluation protocol, labeled subsets, and hyperparameters across conditions. Hyperparameters and model checkpoints will be selected using validation data only, and the held-out test set will be reserved for final evaluation.
+
+In addition, we compare the latent representation space of both the original pretrained encoder and the SSCL-fined encoder to qualitatively assess whether contrastive adaptation produces more semantically meaningful representations. We examine whether images belonging to the same class form more compact and distinguishable clusters. We further quantify the alignment between the learned clusters and ground-truth classes using K-means clustering.
+
+
+\paragraph{Evaluation Metrics}
+
+Our primary metric will be top-1 classification accuracy, with macro-averaged F1 as a secondary metric. We  additionally measure the organization of encoder embeddings using K-means clustering, Adjusted Rand Index (ARI), and Normalized Mutual Information (NMI). UMAP and t-SNE are used for qualitative representation analysis.
+
+% \paragraph{Statistical Analysis}
+
+% \jen{brb}
+
+% \mike{tbh we can prob skip this for the proposal}
+
+\section{Milestones and deliverables}
+
+\textbf{Milestone 1: Dataset Preparation (November 20).} Download and preprocess datasets, construct reproducible stratified training, validation, and test splits, and generate nested $1\%$ and $10\%$ labeled training subsets. Verify class distributions, visualize representative images, and conduct data analysis.
+
+\textbf{Milestone 2: Baseline Evaluation (November 24).} Implement a shared evaluation pipeline using an ImageNet-pretrained encoder without domain adaptation. Evaluate frozen encoder representations using linear probing and k-nearest neighbors (k-NN) under both labeled-data budgets. Conduct a headroom check using additional labeled data to assess whether the baseline has meaningful room for improvement.
+
+\textbf{Milestone 3: Self-Supervised Training Implementation (November 28).} Implement a self-supervised contrastive adaptation pipeline using a selected contrastive learning objective. Train the model on training set with augmentations. Monitor loss and validation-set performance to verify learning progress.
+
+\textbf{Milestone 4: Initial Adaptation Results (November 30).} 
+Complete an initial SSCL run and evaluate the tuned encoder using the same linear-probe and k-NN procedures as the pretrained baseline. Compare performance under the $1\%$ and $10\% $label settings to identify potential issues and assess preliminary improvements.
+
+\textbf{Milestone 5: Multi-Seed Experiments (December 7).} Run the finalized baseline and SSCL-adapted methods using $6$ paired random seeds for each labeled-data setting. Use the same labeled subsets, probe configurations, and evaluation procedures for each paired comparison. Record performance across seeds to estimate robustness of the results.
+
+\textbf{Milestone 6: Statistical and Representation Analysis (December 9).} 
+Quantify classification performance improvements using paired statistical comparisons, confidence intervals, and significance tests. Analyze encoder representations using UMAP or t-SNE visualization and K-means clustering, reporting Adjusted Rand Index (ARI) and Normalized Mutual Information (NMI).
+
+\textbf{Milestone 7: Ablation and Additional Experiments (December 11).} Conduct  ablations to investigate the effects of data augmentation, different encoder pretrained models, training durations, and loss functions. Extend the evaluation to both datasets to investigate whether the results generalize across satellite and medical imaging domains. 
+
+\textbf{Milestone 8: Final Report. } Consolidate the experimental results, analyze whether the evidence supports the research hypothesis, and discuss limitations and future work. 
+% \section*{References}
+
+
+
+\bibliographystyle{plainnat}
+\bibliography{custom}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% \appendix
+
+% \section{Technical appendices and supplementary material}
+% Technical appendices with additional results, figures, graphs, and proofs may be submitted with the paper submission before the full submission deadline (see above). You can upload a ZIP file for videos or code, but do not upload a separate PDF file for the appendix. There is no page limit for the technical appendices. 
+
+% Note: Think of the appendix as ``optional reading'' for reviewers. The paper must be able to stand alone without the appendix; for example, adding critical experiments that support the main claims to an appendix is inappropriate. 
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% \newpage
+% \input{checklist.tex}
+
+
+\end{document}
