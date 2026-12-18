@@ -46,3 +46,13 @@ Thumbs.db
 *.ckpt
 
 .claude/settings.local.json
+
+# LaTeX build files
+*.log
+*.blg
+*.aux
+*.bbl
+*.out
+*.synctex.gz
+*.fls
+*.fdb_latexmk
