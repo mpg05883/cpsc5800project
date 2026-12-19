@@ -56,3 +56,16 @@ def test_projection_head_architecture_and_output_shape():
     assert (head[2].in_features, head[2].out_features) == (2048, 128)
     assert sum(p.numel() for p in head.parameters()) == 4458624
     assert head(torch.randn(2, 2048)).shape == (2, 128)
+
+
+def test_encoder_ablation_loads_the_requested_checkpoint(monkeypatch):
+    checkpoints = []
+
+    def fake_resnet50(*, weights):
+        checkpoints.append(weights)
+        return nn.Sequential(OrderedDict([("fc", nn.Linear(4, 2))]))
+
+    monkeypatch.setattr(model_module, "resnet50", fake_resnet50)
+    model_module.initialize_encoders(model_module.ENCODER_WEIGHTS["v1"])
+    assert checkpoints == [ResNet50_Weights.IMAGENET1K_V1]
+    assert model_module.ENCODER_WEIGHTS["v2"] is model_module.IMAGENET_WEIGHTS

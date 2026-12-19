@@ -54,6 +54,19 @@ cross-entropy with positive targets `(i + N) % (2 * N)`. Both directions
 of each positive pair contribute to the loss. Batches with only one
 original image are skipped.
 
+### Ablation options
+
+`experiments/2026-11-25_resnet50-sscl/run.py` has four settings for the
+ablations in [the ablation experiment](../experiments/2026-12-19_ablations/README.md).
+The defaults are the main configuration above.
+
+| Flag | Values | Effect |
+|---|---|---|
+| `--augmentation` | `default`, `no-blur`, `no-jitter`, `crop-only` | `training_augmentation` in `src/cpsc5800project/data/contrastive.py` drops the blur, the color jitter, or both. The random crop and normalization stay. |
+| `--weights` | `v2`, `v1` | `ENCODER_WEIGHTS` in `src/cpsc5800project/models/resnet50.py` picks `IMAGENET1K_V2` or `IMAGENET1K_V1` for both encoders. The run uses the transforms of that checkpoint. |
+| `--epochs` | integer | Training duration. |
+| `--temperature` | positive float | NT-Xent temperature. |
+
 ## Frozen feature extraction
 
 After adaptation, discard the projection head and retain the two encoders.

@@ -14,14 +14,17 @@ import torch
 from torch import nn
 from torch.utils.data import DataLoader, Subset
 
-from cpsc5800project.data.contrastive import build_adaptation_loader
+from cpsc5800project.data.contrastive import (
+    AUGMENTATIONS,
+    build_adaptation_loader,
+)
 from cpsc5800project.data.eurosat import load_eurosat
 from cpsc5800project.data.image_classification import DatasetSplits
 from cpsc5800project.data.pathmnist import load_pathmnist
 from cpsc5800project.models.embeddings import extract_frozen_embeddings
 from cpsc5800project.models.resnet50 import (
     ENCODER_DIM,
-    IMAGENET_WEIGHTS,
+    ENCODER_WEIGHTS,
     build_projection_head,
     initialize_encoders,
 )
@@ -77,6 +80,10 @@ def _checkpoint_paths(args: argparse.Namespace) -> dict[str, Path]:
         f"lr{args.lr:g}",
         f"temp{args.temperature:g}",
     ]
+    if args.augmentation != "default":
+        parts.append(f"aug-{args.augmentation}")
+    if args.weights != "v2":
+        parts.append(f"weights-{args.weights}")
     if args.limit_images is not None:
         parts.append(f"limit{args.limit_images}")
     parts.append(args.output_dir.name)
@@ -105,6 +112,8 @@ def _log_checkpoints(
             "epochs": args.epochs,
             "lr": args.lr,
             "temperature": args.temperature,
+            "augmentation": args.augmentation,
+            "weights": args.weights,
         },
     )
     for path in paths.values():
@@ -168,7 +177,8 @@ def run_experiment(args: argparse.Namespace) -> None:
     device = _device(args.device)
     random.seed(args.seed)
     torch.manual_seed(args.seed)
-    preprocessing = IMAGENET_WEIGHTS.transforms()
+    weights = ENCODER_WEIGHTS[args.weights]
+    preprocessing = weights.transforms()
     loaders = {"eurosat": load_eurosat, "pathmnist": load_pathmnist}
     splits = loaders[args.dataset](
         root=args.data_root,
@@ -184,13 +194,14 @@ def run_experiment(args: argparse.Namespace) -> None:
         num_workers=args.num_workers,
         pin_memory=device.type == "cuda",
         limit_images=args.limit_images,
+        augmentation=args.augmentation,
     )
     checkpoint_paths = _checkpoint_paths(args)
     for path in checkpoint_paths.values():
         if path.exists():
             raise FileExistsError(f"Checkpoint already exists: {path}")
     args.output_dir.mkdir(parents=True, exist_ok=False)
-    baseline, adapted = initialize_encoders()
+    baseline, adapted = initialize_encoders(weights)
     projection_head = build_projection_head()
     config = {
         key: str(value) if isinstance(value, Path) else value
@@ -199,7 +210,7 @@ def run_experiment(args: argparse.Namespace) -> None:
     config.update(
         experiment=EXPERIMENT,
         device=str(device),
-        weights=IMAGENET_WEIGHTS.name,
+        weights=weights.name,
         encoder_parameters=sum(p.numel() for p in baseline.parameters()),
         projection_parameters=sum(
             p.numel() for p in projection_head.parameters()
@@ -305,6 +316,18 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--epochs", type=int, default=20)
     parser.add_argument("--lr", type=float, default=1e-4)
     parser.add_argument("--temperature", type=float, default=0.2)
+    parser.add_argument(
+        "--augmentation",
+        choices=AUGMENTATIONS,
+        default="default",
+        help="SSCL augmentation pipeline (ablation; default: main pipeline).",
+    )
+    parser.add_argument(
+        "--weights",
+        choices=tuple(ENCODER_WEIGHTS),
+        default="v2",
+        help="ImageNet checkpoint: v2 (main) or v1 (ablation).",
+    )
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--num-workers", type=int, default=0)
     parser.add_argument(

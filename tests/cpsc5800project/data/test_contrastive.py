@@ -52,7 +52,9 @@ def test_two_views_load_each_training_image_once(image_splits, monkeypatch):
         calls.append(image)
         return torch.full((3, 224, 224), float(len(calls)))
 
-    monkeypatch.setattr(contrastive, "training_augmentation", lambda: augment)
+    monkeypatch.setattr(
+        contrastive, "training_augmentation", lambda name: augment
+    )
     loader = contrastive.build_adaptation_loader(splits, batch_size=5)
     first, second = next(iter(loader))
     assert sorted(source.reads) == splits.train.indices
@@ -105,3 +107,26 @@ def test_rejects_batch_size_without_negatives(image_splits):
     _, splits = image_splits
     with pytest.raises(ValueError, match="batch size"):
         contrastive.build_adaptation_loader(splits, batch_size=1)
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("default", [transforms.ColorJitter, transforms.GaussianBlur]),
+        ("no-blur", [transforms.ColorJitter]),
+        ("no-jitter", [transforms.GaussianBlur]),
+        ("crop-only", []),
+    ],
+)
+def test_augmentation_ablations_remove_one_step_at_a_time(name, expected):
+    steps = contrastive.training_augmentation(name).transforms
+    assert isinstance(steps[0], transforms.RandomResizedCrop)
+    assert isinstance(steps[-2], transforms.ToTensor)
+    assert isinstance(steps[-1], transforms.Normalize)
+    applied = [type(step.transforms[0]) for step in steps[1:-2]]
+    assert applied == expected
+
+
+def test_unknown_augmentation_is_rejected():
+    with pytest.raises(ValueError, match="Unknown augmentation"):
+        contrastive.training_augmentation("flip")

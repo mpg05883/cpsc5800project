@@ -13,22 +13,34 @@ from cpsc5800project.data.image_classification import DatasetSplits
 from cpsc5800project.models.resnet50 import IMAGENET_WEIGHTS
 
 
-def training_augmentation() -> transforms.Compose:
+# Augmentation ablation. "default" is the main pipeline. The other names
+# remove one step: both color jitter and blur, only blur, or only jitter.
+AUGMENTATIONS = ("default", "crop-only", "no-blur", "no-jitter")
+
+
+def training_augmentation(name: str = "default") -> transforms.Compose:
     """Create random 224-pixel views with ImageNet normalization."""
+    if name not in AUGMENTATIONS:
+        raise ValueError(f"Unknown augmentation {name!r}: {AUGMENTATIONS}.")
     preprocessing = IMAGENET_WEIGHTS.transforms()
-    return transforms.Compose(
-        [
-            transforms.RandomResizedCrop(224),
+    steps = [transforms.RandomResizedCrop(224)]
+    if name in ("default", "no-blur"):
+        steps.append(
             transforms.RandomApply(
                 [transforms.ColorJitter(0.4, 0.4, 0.4, 0.1)], p=0.8
-            ),
+            )
+        )
+    if name in ("default", "no-jitter"):
+        steps.append(
             transforms.RandomApply(
                 [transforms.GaussianBlur(23, sigma=(0.1, 2.0))], p=0.5
-            ),
-            transforms.ToTensor(),
-            transforms.Normalize(preprocessing.mean, preprocessing.std),
-        ]
-    )
+            )
+        )
+    steps += [
+        transforms.ToTensor(),
+        transforms.Normalize(preprocessing.mean, preprocessing.std),
+    ]
+    return transforms.Compose(steps)
 
 
 @dataclass(frozen=True)
@@ -57,6 +69,7 @@ def build_adaptation_loader(
     num_workers: int = 0,
     pin_memory: bool = False,
     limit_images: int | None = None,
+    augmentation: str = "default",
 ) -> DataLoader:
     """Shuffle training images and return paired views without labels.
 
@@ -68,7 +81,7 @@ def build_adaptation_loader(
     if limit_images is not None and limit_images < 2:
         raise ValueError("SSCL requires at least two training images.")
     dataset = splits.adaptation(
-        transform=TwoViewTransform(training_augmentation())
+        transform=TwoViewTransform(training_augmentation(augmentation))
     )
     if limit_images is not None:
         dataset = Subset(dataset, range(min(limit_images, len(dataset))))

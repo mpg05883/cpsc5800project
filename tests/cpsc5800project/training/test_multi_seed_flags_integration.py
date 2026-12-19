@@ -106,7 +106,7 @@ def test_sscl_split_seed_and_group(tmp_path, monkeypatch, group, split_seed):
     monkeypatch.setattr(
         models,
         "initialize_encoders",
-        lambda: (torch.nn.Linear(1, 1), torch.nn.Linear(1, 1)),
+        lambda weights: (torch.nn.Linear(1, 1), torch.nn.Linear(1, 1)),
     )
     _stop_at_tracking(monkeypatch)
     output = tmp_path / "output"

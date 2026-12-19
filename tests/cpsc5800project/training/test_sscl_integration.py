@@ -185,6 +185,8 @@ def test_checkpoints_are_logged_as_one_wandb_model_artifact(tmp_path):
         epochs=20,
         lr=1e-4,
         temperature=0.2,
+        augmentation="default",
+        weights="v2",
         limit_images=None,
         output_dir=tmp_path / "123",
         checkpoint_dir=tmp_path,
