@@ -131,6 +131,13 @@ run_stage() {
     if [[ -e "$dir" ]]; then
         mv "$dir" "${dir}.incomplete-${SLURM_JOB_ID}"
     fi
+    # run.py also refuses to overwrite the checkpoints of a failed attempt.
+    if [[ "$stage" == sscl ]]; then
+        local ckpt
+        for ckpt in "${results}"/checkpoints/*_"${variant}".pt; do
+            [[ -e "$ckpt" ]] && mv "$ckpt" "${ckpt}.incomplete-${SLURM_JOB_ID}"
+        done
+    fi
     log_info "Start ${stage}: ${variant}"
     $(build_cmd "$stage" "$variant")
 }

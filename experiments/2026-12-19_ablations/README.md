@@ -113,8 +113,12 @@ Submit with online W&B tracking (needs approval). Without `REAL=1` the job
 runs and saves results to disk only:
 
 ```bash
+mkdir -p experiments/2026-12-19_ablations/logs
 REAL=1 sbatch cli/2026-12-19_ablations/ablations.sh
 ```
+
+Slurm opens the log files before the script runs, so the `mkdir` must come
+first. A rerun also moves stale checkpoints of a failed variant aside.
 
 A rerun skips variants that have a `summary.json`. A partial output folder
 moves to `<name>.incomplete-<job id>`. When all variants finish, the job
