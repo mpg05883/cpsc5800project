@@ -35,9 +35,7 @@ CHECKPOINT_PATTERN = (
 )
 
 
-def find_checkpoint(
-    directories: list[Path], dataset: str, seed: int
-) -> Path:
+def find_checkpoint(directories: list[Path], dataset: str, seed: int) -> Path:
     """Return the one SSCL encoder checkpoint of a dataset and seed."""
     pattern = CHECKPOINT_PATTERN.format(dataset=dataset, seed=seed)
     matches = sorted(
