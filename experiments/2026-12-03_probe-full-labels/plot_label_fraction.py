@@ -97,10 +97,18 @@ def main() -> None:
     axes[0].set_ylabel("Test accuracy (%)")
     axes[0].set_ylim(73, 100)
     for ax in axes:
-        ax.legend(fontsize=6, loc="lower left", ncol=2)
+        ax.legend(
+            fontsize=5.5,
+            loc="lower left",
+            ncol=2,
+            handlelength=2.6,
+            columnspacing=0.8,
+            handletextpad=0.4,
+            borderpad=0.4,
+        )
     fig.tight_layout()
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(args.output)
+    fig.savefig(args.output, bbox_inches="tight", pad_inches=0.02)
     for key in sorted(scores):
         print(key, round(scores[key], 2))
     print(f"Saved {args.output}")

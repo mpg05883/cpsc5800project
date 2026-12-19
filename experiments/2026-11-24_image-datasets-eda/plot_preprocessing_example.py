@@ -90,7 +90,7 @@ def main() -> None:
         ax.set_title(title, fontsize=7)
     fig.tight_layout()
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(args.output, dpi=300)
+    fig.savefig(args.output, dpi=300, bbox_inches="tight", pad_inches=0.02)
     print(f"Saved {args.output}")
 
 

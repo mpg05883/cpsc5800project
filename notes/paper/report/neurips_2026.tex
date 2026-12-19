@@ -67,6 +67,8 @@
 
 \newcommand{\jen}[1]{\textcolor{cyan}{[Jen: #1]}}
 \newcommand{\mike}[1]{\textcolor{red}{[Mike: #1]}}
+% Keep figure captions close to their images.
+\setlength{\abovecaptionskip}{-4pt}
 \newcommand{\todo}[1]{\textcolor{orange}{[TODO: #1]}}
 
 % Note. For the workshop paper template, both \title{} and \workshoptitle{} are required, with the former indicating the paper title shown in the title and the latter indicating the workshop title displayed in the footnote. 
@@ -219,15 +221,7 @@ We use two publicly available image datasets from distinct specialized domains t
 
 \subsection{Dataset Split}
 
-We use two label-scarcity settings: $1\%$ and $10\%$ labeled training data. These settings simulate domains where collecting images is feasible but obtaining annotations is expensive. We also train probes on $100\%$ of the training labels as a reference. 
-
-
-Specifically, during self-supervised contrastive adaptation, the encoder will have access to $100\%$ of the training images without labels. We then apply the $1\%$ and $10\%$ restrictions to downstream classification head training. This allows us to investigate whether unlabeled domain-specific data can improve classification performance when only a small number of labeled examples are available.
-
-For EuroSAT, we split each dataset into 80\%/10\%/10\% train/validation/test sets and use  stratified sampling to preserve the original class distribution. For MedMNIST, we use the predefined training, validation, and test partitions provided by the dataset. Dataset split detail is in Table \ref{tab:dataset_splits}.
-
-
-\begin{table}[!ht]
+\begin{table}[H]
     \centering
     \caption{\textbf{Dataset splits and labeled training subsets.}
     The $1\%$ and $10\%$ labeled subsets are sampled from the
@@ -246,6 +240,13 @@ For EuroSAT, we split each dataset into 80\%/10\%/10\% train/validation/test set
     \end{tabular}
 \end{table}
 
+We use two label-scarcity settings: $1\%$ and $10\%$ labeled training data. These settings simulate domains where collecting images is feasible but obtaining annotations is expensive. We also train probes on $100\%$ of the training labels as a reference. 
+
+
+Specifically, during self-supervised contrastive adaptation, the encoder will have access to $100\%$ of the training images without labels. We then apply the $1\%$ and $10\%$ restrictions to downstream classification head training. This allows us to investigate whether unlabeled domain-specific data can improve classification performance when only a small number of labeled examples are available.
+
+For EuroSAT, we split each dataset into 80\%/10\%/10\% train/validation/test sets and use  stratified sampling to preserve the original class distribution. For MedMNIST, we use the predefined training, validation, and test partitions provided by the dataset. Dataset split detail is in Table \ref{tab:dataset_splits}.
+
 \subsection{Cross-Domain Analysis}
 We conduct experiments independently on EuroSAT and MedMNIST to investigate whether the effectiveness of SSCL can generalize to other domains.
 
@@ -256,13 +257,14 @@ The datasets represent two distinct forms of domain shift relative to ImageNet: 
 
 \subsection{Data Preprocessing}
 
+To extract features, we resize each image to 232 pixels on its shorter edge, center-crop it to $224\times224$, and normalize it with the ImageNet mean and standard deviation. For SSCL, we augment each image twice with a random resized crop to $224\times224$ (scale in $[0.08, 1.0]$, aspect ratio in $[3/4, 4/3]$), color jitter (brightness, contrast, and saturation 0.4; hue 0.1; applied with probability 0.8), and Gaussian blur (kernel size 23, $\sigma\in[0.1, 2.0]$, applied with probability 0.5), followed by the same normalization. Each dataset's splits and labeled subset were generated using a fixed random seed. Figure~\ref{fig:preprocessing} shows an example of transformed images for both datasets, along with the two SSCL views.
+
 \begin{figure}[H]
   \centering
   \includegraphics[width=\linewidth]{figures/preprocessing_example.pdf}
   \caption{An example image from each dataset before and after preprocessing. Feature preprocessing is deterministic. The two SSCL views are independent random augmentations of the same image. Normalization is undone for display.}
   \label{fig:preprocessing}
 \end{figure}
-To extract features, we resize each image to 232 pixels on its shorter edge, center-crop it to $224\times224$, and normalize it with the ImageNet mean and standard deviation. For SSCL, we augment each image twice with a random resized crop to $224\times224$ (scale in $[0.08, 1.0]$, aspect ratio in $[3/4, 4/3]$), color jitter (brightness, contrast, and saturation 0.4; hue 0.1; applied with probability 0.8), and Gaussian blur (kernel size 23, $\sigma\in[0.1, 2.0]$, applied with probability 0.5), followed by the same normalization. Each dataset's splits and labeled subset were generated using a fixed random seed. Figure~\ref{fig:preprocessing} shows an example of transformed images for both datasets, along with the two SSCL views.
 
 \subsection{SSCL Fine-tuning}
 \begin{table}[H]
@@ -297,26 +299,6 @@ Table~\ref{tab:sscl_hparams} lists the SSCL fine-tuning settings used for the im
 where $d_{\mathrm{emb}}=128$ is the output dimension of the projection head, $\mathrm{sim}(\cdot,\cdot)$ is cosine similarity, $\tau=0.2$ is the temperature, and $\mathbb{I}_{[k \neq i]}$ is 1 when $k \neq i$. The objective is the mean of $\ell_{i,j}$ over all $2N$ views in the batch, so each positive pair contributes in both directions. All experiments were conducted on the YCRC Bouchet cluster, and we fine-tune each encoder on a single NVIDIA L40S GPU.
 
 \subsection{Downstream Probes}
-\begin{table}[H]
-\centering
-\caption{Test accuracy (\%) of the probes using the embeddings from the original pre-trained encoders (Base.) and SSCL-tuned encoders (SSCL.) with 1\%, 10\%, and 100\% labeled training data. The better encoder between Base. and SSCL. is in \textbf{bold}.}
-\label{tab:main}
-\small
-\setlength{\tabcolsep}{4pt}
-\begin{tabular*}{\textwidth}{@{}ll@{\extracolsep{\fill}}cccccc@{}}
-\toprule
- & & \multicolumn{2}{c}{1\%} & \multicolumn{2}{c}{10\%} & \multicolumn{2}{c}{100\%} \\
-\cmidrule(lr){3-4} \cmidrule(lr){5-6} \cmidrule(lr){7-8}
-Dataset & Probe & Base. & SSCL & Base. & SSCL & Base. & SSCL \\
-\midrule
-EuroSAT RGB & \texttt{log-reg} & 88.11 & \textbf{91.15} & 93.70 & \textbf{95.37} & 96.48 & \textbf{97.74} \\
- & \texttt{knn} & 80.44 & \textbf{88.30} & 88.26 & \textbf{93.30} & 93.15 & \textbf{96.30} \\
-\midrule
-PathMNIST & \texttt{log-reg} & 89.43 & \textbf{90.33} & 90.10 & \textbf{92.08} & 90.77 & \textbf{92.79} \\
- & \texttt{knn} & 80.77 & \textbf{87.10} & 85.89 & \textbf{88.58} & 87.91 & \textbf{90.07} \\
-\bottomrule
-\end{tabular*}
-\end{table}
 
 We use two probes: a logistic regression probe (\texttt{log-reg}) and a $K$-NN probe (\texttt{knn})\footnote{\label{fn:sklearn}We used scikit-learn's implementations for both probes and for $K$-Means \cite{scikit-learn}.}. The \texttt{log-reg} probe is a multinomial logistic regression classifier with $\mathcal{L}_2$-regularization, fit with L-BFGS for at most 1,000 iterations. We search the inverse regularization strength $C$ over seven values in $\{10^{-3},\dots,10^{3}\}$. The \texttt{knn} probe uses brute-force search with cosine distance and uniform voting, and we search $K\in\{1,3,5,7,11,15,31\}$. For both probes, we select $C$ or $K$ separately for each encoder and label fraction by validation top-1 accuracy, breaking ties toward smaller values, and only read the test split after tuning the hyperparameters. Both probes using embeddings computed from the fine-tuned encoders on the same labeled subsets of each dataset. 
 
@@ -351,12 +333,30 @@ Our primary metric will be top-1 classification accuracy, with macro-averaged F1
 \subsection{Main Results}
 \label{sec:main_results}
 
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=\linewidth]{figures/label_fraction.pdf}
-  \caption{Test accuracy against the fraction of labeled training data. Color marks the probe and line style marks the encoder (solid: SSCL; dashed: baseline).}
-  \label{fig:label_fraction}
-\end{figure}
+\begin{table}[H]
+\centering
+\caption{Test accuracy (Acc.) and macro-averaged F1 (Macro-F1), both in \%, of the frozen baseline (Base.) and SSCL-tuned encoders at 1\%, 10\%, and 100\% labeled training data (higher is better). The better encoder in each pair is \textbf{bold}.}
+\label{tab:main}
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular*}{\textwidth}{@{}lll@{\extracolsep{\fill}}cccccc@{}}
+\toprule
+ & & & \multicolumn{2}{c}{1\%} & \multicolumn{2}{c}{10\%} & \multicolumn{2}{c}{100\%} \\
+\cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9}
+Dataset & Probe & Metric & Base. & SSCL & Base. & SSCL & Base. & SSCL \\
+\midrule
+EuroSAT RGB & \texttt{log-reg} & Acc. & 88.11 & \textbf{91.15} & 93.70 & \textbf{95.37} & 96.48 & \textbf{97.74} \\
+ &  & Macro-F1 & 87.73 & \textbf{90.88} & 93.54 & \textbf{95.31} & 96.36 & \textbf{97.69} \\
+ & \texttt{knn} & Acc. & 80.44 & \textbf{88.30} & 88.26 & \textbf{93.30} & 93.15 & \textbf{96.30} \\
+ &  & Macro-F1 & 78.92 & \textbf{87.70} & 87.29 & \textbf{93.07} & 92.70 & \textbf{96.20} \\
+\midrule
+PathMNIST & \texttt{log-reg} & Acc. & 89.43 & \textbf{90.33} & 90.10 & \textbf{92.08} & 90.77 & \textbf{92.79} \\
+ &  & Macro-F1 & 85.12 & \textbf{86.58} & 86.35 & \textbf{88.85} & 87.26 & \textbf{90.62} \\
+ & \texttt{knn} & Acc. & 80.77 & \textbf{87.10} & 85.89 & \textbf{88.58} & 87.91 & \textbf{90.07} \\
+ &  & Macro-F1 & 75.01 & \textbf{83.01} & 81.15 & \textbf{85.09} & 83.70 & \textbf{86.89} \\
+\bottomrule
+\end{tabular*}
+\end{table}
 
 \todo{Update these results once the multi-seed experiment finishes.}
 
@@ -368,6 +368,13 @@ Our primary metric will be top-1 classification accuracy, with macro-averaged F1
 
 \paragraph{PathMNIST test accuracy is far below validation accuracy.} For SSCL with \texttt{log-reg} at 100\% labels, accuracy is 99.55\% on validation but 92.79\% on test. Mean RGB values of the train and test images are close, but their pixel intensity histograms are not. The train and validation histograms overlap almost exactly, while the test histogram has sharp spikes at fixed intensities and a rise at 1.0 in the blue channel. Per-class recall falls most for cancer-associated stroma (0.987 to 0.513 for SSCL) and also falls for normal colon mucosa (0.997 to 0.833) and mucus (0.994 to 0.918). We suspect this is because the test images come from a different stain, scanner, or image processing pipeline than the train and validation images. We therefore report test accuracy as our headline metric.
 
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figures/label_fraction.pdf}
+  \caption{Test accuracy against the fraction of labeled training data. Color marks the probe and line style marks the encoder (solid: SSCL; dashed: baseline).}
+  \label{fig:label_fraction}
+\end{figure}
+
 \subsection{Statistical Analysis}
 \todo{Paired tests, confidence intervals, and the verdict on $H_0$ vs.\ $H_1$. Update once the multi-seed experiment finishes.}
 
@@ -376,7 +383,7 @@ Our primary metric will be top-1 classification accuracy, with macro-averaged F1
 
 \begin{table}[H]
 \centering
-\caption{$K$-Means agreement with the class labels, measured by ARI and NMI (higher is better), with $k$ set to the number of classes. We fit $K$-Means on the unlabeled training embeddings and assign validation and test embeddings to the fitted centroids. The better encoder in each column is \textbf{bold}.}
+\caption{$K$-Means agreement with the class labels, measured by ARI and NMI (higher is better), with $K$ set to the number of classes. We fit $K$-Means on the unlabeled training embeddings of the baseline (Base.) and SSCL-tuned encoders, and assign validation and test embeddings to the fitted centroids. The better encoder in each pair is \textbf{bold}.}
 \label{tab:clustering}
 \small
 \setlength{\tabcolsep}{4pt}
@@ -384,24 +391,16 @@ Our primary metric will be top-1 classification accuracy, with macro-averaged F1
 \toprule
  & & \multicolumn{2}{c}{Validation} & \multicolumn{2}{c}{Test} \\
 \cmidrule(lr){3-4} \cmidrule(lr){5-6}
-Dataset & Encoder & ARI & NMI & ARI & NMI \\
+Dataset & Metric & Base. & SSCL & Base. & SSCL \\
 \midrule
-EuroSAT RGB & Baseline & 0.517 & 0.618 & 0.497 & 0.605 \\
- & SSCL & \textbf{0.526} & \textbf{0.690} & \textbf{0.507} & \textbf{0.680} \\
+EuroSAT RGB & ARI & 0.517 & \textbf{0.526} & 0.497 & \textbf{0.507} \\
+ & NMI & 0.618 & \textbf{0.690} & 0.605 & \textbf{0.680} \\
 \midrule
-PathMNIST & Baseline & \textbf{0.425} & 0.556 & \textbf{0.555} & \textbf{0.619} \\
- & SSCL & 0.306 & \textbf{0.564} & 0.354 & 0.552 \\
+PathMNIST & ARI & \textbf{0.425} & 0.306 & \textbf{0.555} & 0.354 \\
+ & NMI & 0.556 & \textbf{0.564} & \textbf{0.619} & 0.552 \\
 \bottomrule
 \end{tabular*}
 \end{table}
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.95\linewidth]{figures/umap_eurosat.png}\\[2pt]
-  \includegraphics[width=0.95\linewidth]{figures/umap_pathmnist.png}
-  \caption{UMAP projections of 2,000 validation embeddings, colored by class. Each panel is projected independently, so axes are not comparable across panels.}
-  \label{fig:umap}
-\end{figure}
 
 \paragraph{SSCL improves cluster agreement on EuroSAT but not on PathMNIST.} Table~\ref{tab:clustering} reports ARI and NMI. On EuroSAT, SSCL raises test NMI from 0.605 to 0.680 and test ARI from 0.497 to 0.507. On PathMNIST, SSCL lowers test ARI from 0.555 to 0.354 and test NMI from 0.619 to 0.552. On the PathMNIST validation split, SSCL lowers ARI (0.425 to 0.306) and leaves NMI about the same (0.556 vs.\ 0.564).
 
@@ -409,14 +408,19 @@ PathMNIST & Baseline & \textbf{0.425} & 0.556 & \textbf{0.555} & \textbf{0.619} 
 
 \todo{Update the clustering results once the multi-seed experiment finishes. Add t-SNE if space allows.}
 
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figures/umap.pdf}
+  \caption{UMAP projections of 2,000 validation embeddings from the baseline (Base) and SSCL encoders, colored by class. Each panel is projected independently, so axes are not comparable across panels.}
+  \label{fig:umap}
+\end{figure}
+
 \subsection{Cross-Domain Transfer}
 \todo{Encoder adapted on one dataset, evaluated on the other. Update once the multi-seed experiment finishes.}
 
 \subsection{Ablations}
 
-\paragraph{Feature standardization and distance metric do not change which encoder wins.} Table~\ref{tab:ablation} replaces the default probes in Table~\ref{tab:main} with two variants. The first standardizes the features with statistics from the labeled subset before fitting \texttt{log-reg}. The second uses Euclidean instead of cosine distance for \texttt{knn}. SSCL beats the baseline in every row.
-
-\begin{table}[!t]
+\begin{table}[H]
 \centering
 \caption{Test accuracy (\%) for two probe variants: \texttt{log-reg} on standardized features and \texttt{knn} with Euclidean distance (higher is better). Column abbreviations are the same as in Table~\ref{tab:main}. The better encoder in each pair is \textbf{bold}.}
 \label{tab:ablation}
@@ -436,6 +440,8 @@ PathMNIST & \texttt{log-reg} (standardized) & 89.09 & \textbf{90.46} & 90.26 & \
 \bottomrule
 \end{tabular*}
 \end{table}
+
+\paragraph{Feature standardization and distance metric do not change which encoder wins.} Table~\ref{tab:ablation} replaces the default probes in Table~\ref{tab:main} with two variants. The first standardizes the features with statistics from the labeled subset before fitting \texttt{log-reg}. The second uses Euclidean instead of cosine distance for \texttt{knn}. SSCL beats the baseline in every row.
 
 \todo{Ablations on augmentations, pretrained encoders, training duration, and loss functions. Update once the multi-seed experiment finishes.}
 
