@@ -109,6 +109,16 @@ mkdir -p experiments/2026-12-19_ablations/logs
 sbatch --test-only cli/2026-12-19_ablations/ablations.sh
 ```
 
+Run a dev job first. It trains each variant for 1 epoch on 64 images, skips
+the probes (they need complete embeddings), never logs to W&B, and writes to
+`results-dev/`. It checks the new flags, the `v1` checkpoint download, both
+GPUs and the paths in minutes:
+
+```bash
+mkdir -p experiments/2026-12-19_ablations/logs
+DEV=1 sbatch --time=00:30:00 cli/2026-12-19_ablations/ablations.sh
+```
+
 Submit with online W&B tracking (needs approval). Without `REAL=1` the job
 runs and saves results to disk only:
 

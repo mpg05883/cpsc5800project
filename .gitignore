@@ -30,6 +30,7 @@ mutmut-run.log
 
 # Experiment outputs (results/logs/figures inside experiment folders)
 experiments/**/results/
+experiments/**/results-dev/
 experiments/*/logs/
 experiments/*/figures/
 

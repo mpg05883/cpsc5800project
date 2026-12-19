@@ -19,6 +19,9 @@
 # Print the commands without running them:
 #   DRY_RUN=1 bash cli/2026-12-19_ablations/ablations.sh
 # Submit with online W&B tracking (needs approval): REAL=1 sbatch <this file>
+# Dev run: trains each variant for 1 epoch on 64 images, skips the probes,
+# never logs to W&B and writes to results-dev/. It takes minutes:
+#   DEV=1 sbatch --time=00:30:00 <this file>
 
 #SBATCH --job-name=ablations
 #SBATCH --partition=gpu_devel
@@ -61,7 +64,12 @@ worker_variants=(
 data_root="${DATA_ROOT:-$PWD/data}"
 results="experiments/${experiment}/results"
 real=()
-if [[ "${REAL:-0}" == 1 ]]; then
+dev_flags=()
+if [[ "${DEV:-0}" == 1 ]]; then
+    # Last flags win in argparse, so these override --epochs of a variant.
+    results="experiments/${experiment}/results-dev"
+    dev_flags=(--epochs 1 --limit-images 64)
+elif [[ "${REAL:-0}" == 1 ]]; then
     real=(--real)
 fi
 
@@ -78,7 +86,8 @@ build_cmd() {
             --output-dir "${results}/sscl/${variant}" \
             --checkpoint-dir "${results}/checkpoints" \
             --wandb-group "${experiment}/${sscl_experiment}" \
-            ${variant_flags[$variant]} ${real[@]+"${real[@]}"}
+            ${variant_flags[$variant]} ${dev_flags[@]+"${dev_flags[@]}"} \
+            ${real[@]+"${real[@]}"}
     else
         echo uv run --locked --no-sync python \
             "experiments/${probe_experiment}/run.py" \
@@ -96,7 +105,9 @@ if [[ "${DRY_RUN:-0}" == 1 ]]; then
         for variant in ${worker_variants[$gpu]}; do
             echo "# worker ${gpu}: ${variant}"
             echo "CUDA_VISIBLE_DEVICES=${gpu} $(build_cmd sscl "$variant")"
-            echo "CUDA_VISIBLE_DEVICES=${gpu} $(build_cmd probes "$variant")"
+            if [[ "${DEV:-0}" != 1 ]]; then
+                echo "CUDA_VISIBLE_DEVICES=${gpu} $(build_cmd probes "$variant")"
+            fi
         done
     done
     exit 0
@@ -114,7 +125,7 @@ export OPENBLAS_NUM_THREADS="$loader_workers"
 export MKL_NUM_THREADS="$loader_workers"
 export MPLBACKEND=Agg
 log_info "$(log_slurm_info)"
-log_info "Real tracking: ${REAL:-0}. Seed: ${seed}."
+log_info "Real tracking: ${REAL:-0}. Dev: ${DEV:-0}. Seed: ${seed}."
 # Sync once, so the two workers do not race to build the environment.
 uv sync --locked
 
@@ -146,7 +157,9 @@ run_worker() {
     local gpu="$1" variant status=0
     export CUDA_VISIBLE_DEVICES="$gpu"
     for variant in ${worker_variants[$gpu]}; do
-        if run_stage sscl "$variant" && run_stage probes "$variant"; then
+        # Probes need complete embeddings, so the dev run skips them.
+        if run_stage sscl "$variant" &&
+            { [[ "${DEV:-0}" == 1 ]] || run_stage probes "$variant"; }; then
             log_info "Finished variant: ${variant}"
         else
             log_error "Variant failed: ${variant}"
