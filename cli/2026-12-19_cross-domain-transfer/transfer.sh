@@ -92,6 +92,17 @@ fi
 
 source ./cli/utils/utils.sh
 
+# Move a directory without summary.json aside so a retry can recreate it.
+# The scripts refuse to write into an existing directory. Nothing is deleted.
+move_incomplete_aside() {
+    local dir="$1"
+    if [[ -d "$dir" && ! -f "${dir}/summary.json" ]]; then
+        local aside="${dir}.incomplete-${SLURM_JOB_ID:-manual}"
+        log_info "Moving incomplete directory aside: ${dir} -> ${aside}"
+        mv "$dir" "$aside"
+    fi
+}
+
 # Run all items of one worker on one GPU. Stop at the first failure.
 run_worker() {
     local gpu="$1"
@@ -103,6 +114,7 @@ run_worker() {
         IFS=: read -r source target seed <<<"$item"
         build_commands "$source" "$target" "$seed"
         if [[ ! -f "${embeddings}/summary.json" ]]; then
+            move_incomplete_aside "$embeddings"
             log_info "[gpu ${gpu}] Embedding ${name}"
             "${extract_cmd[@]}"
         fi
@@ -110,6 +122,7 @@ run_worker() {
             log_info "[gpu ${gpu}] Already complete, skipping: ${name}"
             continue
         fi
+        move_incomplete_aside "$probes"
         log_info "[gpu ${gpu}] Probing ${name}"
         "${probe_cmd[@]}"
         log_info "[gpu ${gpu}] Finished ${name}"

@@ -109,3 +109,11 @@ with these numbers and shrink the limits if they are loose.
 ## Results
 
 Not run yet. A results notebook comes after the first finished run.
+
+## Resubmitting after a timeout or crash
+
+The job skips items whose `summary.json` exists. A step that stopped
+midway leaves a directory without `summary.json`. On resubmit, the job
+renames that directory to `<dir>.incomplete-<jobid>` and reruns the step.
+Nothing is deleted. Remove the `.incomplete-*` directories by hand when
+you no longer need them.
