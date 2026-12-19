@@ -411,7 +411,7 @@ PathMNIST & ARI & \textbf{0.425} & 0.306 & \textbf{0.555} & 0.354 \\
 
 \begin{table}[H]
 \centering
-\caption{Test accuracy (\%) for two probe variants: \texttt{log-reg} on standardized features and \texttt{knn} with Euclidean distance (higher is better). Column abbreviations are the same as in Table~\ref{tab:main}. The better encoder in each pair is \textbf{bold}.}
+\caption{Test accuracy (\%) for two probes: \texttt{log-reg} on standardized features and \texttt{knn} with Euclidean distance (higher is better). Column abbreviations are the same as in Table~\ref{tab:main}. The better encoder in each pair is \textbf{bold}.}
 \label{tab:ablation}
 \small
 \setlength{\tabcolsep}{4pt}
@@ -419,7 +419,7 @@ PathMNIST & ARI & \textbf{0.425} & 0.306 & \textbf{0.555} & 0.354 \\
 \toprule
  & & \multicolumn{2}{c}{1\%} & \multicolumn{2}{c}{10\%} & \multicolumn{2}{c}{100\%} \\
 \cmidrule(lr){3-4} \cmidrule(lr){5-6} \cmidrule(lr){7-8}
-Dataset & Probe variant & Base. & SSCL & Base. & SSCL & Base. & SSCL \\
+Dataset & Probe & Base. & SSCL & Base. & SSCL & Base. & SSCL \\
 \midrule
 EuroSAT RGB & \texttt{log-reg} (standardized) & 87.00 & \textbf{90.41} & 93.33 & \textbf{95.52} & 96.00 & \textbf{97.70} \\
  & \texttt{knn} (Euclidean) & 78.63 & \textbf{86.30} & 87.67 & \textbf{93.59} & 93.04 & \textbf{95.81} \\
@@ -430,7 +430,7 @@ PathMNIST & \texttt{log-reg} (standardized) & 89.09 & \textbf{90.46} & 90.26 & \
 \end{tabular*}
 \end{table}
 
-\paragraph{Feature standardization and distance metric do not change which encoder wins.} Table~\ref{tab:ablation} reports the test accuracy of two probe variants: \texttt{log-reg} on features standardized with statistics from the labeled subset, and \texttt{knn} with Euclidean instead of cosine distance. SSCL outperforms the baseline in every row, and the gains follow similar trends to the default probes in Table~\ref{tab:main}. For standardized \texttt{log-reg}, the gain falls from 3.41 to 2.19 to 1.70 points on EuroSAT and stays near 1.4 to 1.5 points on PathMNIST (1.37, 1.47, and 1.52). For \texttt{knn} with Euclidean distance, the gain falls from 7.67 to 5.92 to 2.77 points on EuroSAT and from 4.32 to 1.94 to 1.92 points on PathMNIST. This illustrates that the benefit of SSCL does not depend on how we scale the features or measure distance. We suspect this is because SSCL changes how the embeddings are organized, not only their scale. Standardization changes \texttt{log-reg} accuracy by at most 1.11 points, and cosine distance beats Euclidean distance in 10 of 12 cases by up to 2.00 points, which suggests the default probes are reasonable choices.
+\paragraph{Feature standardization and distance metric do not change which encoder wins.} Table~\ref{tab:ablation} reports the test accuracy of two probes: \texttt{log-reg} on features standardized with statistics from the labeled subset, and \texttt{knn} with Euclidean instead of cosine distance. SSCL outperforms the baseline in every row, and the gains follow similar trends to the default probes in Table~\ref{tab:main}. For standardized \texttt{log-reg}, the gain falls from 3.41 to 2.19 to 1.70 points on EuroSAT and stays near 1.4 to 1.5 points on PathMNIST (1.37, 1.47, and 1.52). For \texttt{knn} with Euclidean distance, the gain falls from 7.67 to 5.92 to 2.77 points on EuroSAT and from 4.32 to 1.94 to 1.92 points on PathMNIST. This illustrates that the benefit of SSCL does not depend on how we scale the features or measure distance. We suspect this is because SSCL changes how the embeddings are organized, not only their scale. Standardization changes \texttt{log-reg} accuracy by at most 1.11 points, and cosine distance beats Euclidean distance in 10 of 12 cases by up to 2.00 points, which suggests the default probes are reasonable choices.
 
 \todo{Ablations on augmentations, pre-trained encoders, training duration, and loss functions. Update once the multi-seed experiment finishes.}
 
