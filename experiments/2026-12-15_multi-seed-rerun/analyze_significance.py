@@ -26,7 +26,7 @@ from scipy import stats
 from cpsc5800project.utils.path import resolve_dotenv_file
 
 EXPERIMENT = "2026-12-15_multi-seed-rerun"
-MAIN_PROBES = ("logreg-raw", "knn-cosine")
+MAIN_PROBES = ("logreg-scaled", "knn-cosine")
 SPLIT_SEED = 42
 ALPHA = 0.05
 

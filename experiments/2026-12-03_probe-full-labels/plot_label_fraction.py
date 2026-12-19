@@ -26,7 +26,7 @@ EXPERIMENT = "2026-12-03_probe-full-labels"
 MULTI_SEED = "2026-12-15_multi-seed-rerun"
 SEEDS = [42, 43, 44, 45, 46]
 PROBES = {
-    "logreg-raw": ("Logistic regression", "tab:blue"),
+    "logreg-scaled": ("Logistic regression", "tab:blue"),
     "knn-cosine": ("KNN", "tab:orange"),
 }
 ENCODERS = {"sscl": ("SSCL", "-"), "baseline": ("Base.", (0, (2, 1.2)))}
@@ -109,7 +109,7 @@ def main() -> None:
                 mean = np.array([m for _, m, _ in points])
                 std = np.array([s for _, _, s in points])
                 ax.fill_between(
-                    x, mean - std, mean + std, color=color, alpha=0.15, lw=0
+                    x, mean - std, mean + std, color=color, alpha=0.35, lw=0
                 )
                 ax.plot(
                     x,
