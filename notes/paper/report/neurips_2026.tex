@@ -251,7 +251,14 @@ The datasets represent two distinct forms of domain shift relative to ImageNet: 
 \label{sec:impl}
 
 \subsection{Data Preprocessing}
-To extract features, we resize each image to 232 pixels on its shorter edge, center-crop it to $224\times224$, and normalize it with the ImageNet mean and standard deviation. For SSCL, we augment each image twice with a random resized crop to $224\times224$ (scale in $[0.08, 1.0]$, aspect ratio in $[3/4, 4/3]$), color jitter (brightness, contrast, and saturation 0.4; hue 0.1; applied with probability 0.8), and Gaussian blur (kernel size 23, $\sigma\in[0.1, 2.0]$, applied with probability 0.5), followed by the same normalization. Each dataset's splits and labeled susbet was generated using a fixed random seed.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figures/preprocessing_example.pdf}
+  \caption{An example image from each dataset before and after preprocessing. Feature preprocessing is deterministic. The two SSCL views are independent random augmentations of the same image. Normalization is undone for display.}
+  \label{fig:preprocessing}
+\end{figure}
+To extract features, we resize each image to 232 pixels on its shorter edge, center-crop it to $224\times224$, and normalize it with the ImageNet mean and standard deviation. For SSCL, we augment each image twice with a random resized crop to $224\times224$ (scale in $[0.08, 1.0]$, aspect ratio in $[3/4, 4/3]$), color jitter (brightness, contrast, and saturation 0.4; hue 0.1; applied with probability 0.8), and Gaussian blur (kernel size 23, $\sigma\in[0.1, 2.0]$, applied with probability 0.5), followed by the same normalization. Each dataset's splits and labeled subset were generated using a fixed random seed. Figure~\ref{fig:preprocessing} shows an example of transformed images for both datasets, along with the two SSCL views.
 
 \subsection{SSCL Fine-tuning}
 \begin{table}[H]
@@ -309,7 +316,7 @@ PathMNIST & \texttt{log-reg} & 89.43 & \textbf{90.33} & 90.10 & \textbf{92.08} &
 
 We use two probes: a logistic regression probe (\texttt{log-reg}) and a $K$-NN probe (\texttt{knn})\footnote{\label{fn:sklearn}We used scikit-learn's implementations for both probes and for $K$-Means \cite{scikit-learn}.}. The \texttt{log-reg} probe is a multinomial logistic regression classifier with $\mathcal{L}_2$-regularization, fit with L-BFGS for at most 1,000 iterations. We search the inverse regularization strength $C$ over seven values in $\{10^{-3},\dots,10^{3}\}$. The \texttt{knn} probe uses brute-force search with cosine distance and uniform voting, and we search $K\in\{1,3,5,7,11,15,31\}$. For both probes, we select $C$ or $K$ separately for each encoder and label fraction by validation top-1 accuracy, breaking ties toward smaller values, and only read the test split after tuning the hyperparameters. Both probes using embeddings computed from the fine-tuned encoders on the same labeled subsets of each dataset. 
 
-\subsection{Cluster Analysis}
+\subsection{Representation Analysis}
 For representation analysis, we use three clustering algorithms: $K$-Means, UMAP, and t-SNE. We fit $K$-Means\textsuperscript{\ref{fn:sklearn}} with k-means++ initialization, 10 restarts, and at most 300 iterations, with $K$ set to the number of classes. UMAP uses 15 neighbors and a minimum distance of 0.1, and t-SNE uses a perplexity of 30 with PCA initialization. We fit both projections on the same random sample of 2,000 validation images.
 
 \section{Results}
@@ -342,6 +349,13 @@ Our primary metric will be top-1 classification accuracy, with macro-averaged F1
 \subsection{Main Results}
 \label{sec:main_results}
 
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figures/label_fraction.pdf}
+  \caption{Test accuracy against the fraction of labeled training data. Color marks the probe and line style marks the encoder (solid: SSCL; dashed: baseline).}
+  \label{fig:label_fraction}
+\end{figure}
+
 \todo{Update these results once the multi-seed experiment finishes.}
 
 \paragraph{SSCL outperforms the frozen baseline in every setting.} Table~\ref{tab:main} reports test accuracy. SSCL has higher test accuracy than the baseline in all 24 comparisons across both datasets, 3 label fractions, and the 4 probe variants (Tables~\ref{tab:main} and~\ref{tab:ablation}).
@@ -349,13 +363,6 @@ Our primary metric will be top-1 classification accuracy, with macro-averaged F1
 \paragraph{The SSCL gain shrinks as labels increase, except for \texttt{log-reg} on PathMNIST.} On EuroSAT, the gain falls from 3.04 to 1.67 to 1.26 points for \texttt{log-reg} and from 7.86 to 5.04 to 3.15 points for \texttt{knn} at 1\%, 10\%, and 100\% labels. On PathMNIST, the \texttt{knn} gain falls from 6.33 to 2.69 to 2.16 points, but the \texttt{log-reg} gain does not (0.90, 1.98, and 2.02 points). Figure~\ref{fig:label_fraction} plots these trends.
 
 \paragraph{\texttt{log-reg} outperforms \texttt{knn}.} For every dataset, label fraction, and encoder, \texttt{log-reg} has higher test accuracy than \texttt{knn}.
-
-\begin{figure}[ht]
-  \centering
-  \includegraphics[width=\linewidth]{figures/label_fraction.pdf}
-  \caption{Test accuracy against the fraction of labeled training data. Color marks the probe and line style marks the encoder (solid: SSCL; dashed: baseline).}
-  \label{fig:label_fraction}
-\end{figure}
 
 \paragraph{PathMNIST test accuracy is far below validation accuracy.} For SSCL with \texttt{log-reg} at 100\% labels, accuracy is 99.55\% on validation but 92.79\% on test. Mean RGB values of the train and test images are close, but their pixel intensity histograms are not. The train and validation histograms overlap almost exactly, while the test histogram has sharp spikes at fixed intensities and a rise at 1.0 in the blue channel. Per-class recall falls most for cancer-associated stroma (0.987 to 0.513 for SSCL) and also falls for normal colon mucosa (0.997 to 0.833) and mucus (0.994 to 0.918). We suspect this is because the test images come from a different stain, scanner, or image processing pipeline than the train and validation images. We therefore report test accuracy as our headline metric.
 
@@ -386,17 +393,17 @@ PathMNIST & Baseline & \textbf{0.425} & 0.556 & \textbf{0.555} & \textbf{0.619} 
 \end{tabular*}
 \end{table}
 
-\paragraph{SSCL improves cluster agreement on EuroSAT but not on PathMNIST.} Table~\ref{tab:clustering} reports ARI and NMI. On EuroSAT, SSCL raises test NMI from 0.605 to 0.680 and test ARI from 0.497 to 0.507. On PathMNIST, SSCL lowers test ARI from 0.555 to 0.354 and test NMI from 0.619 to 0.552. On the PathMNIST validation split, SSCL lowers ARI (0.425 to 0.306) and leaves NMI about the same (0.556 vs.\ 0.564).
-
-\paragraph{UMAP shows compact EuroSAT clusters but fragmented PathMNIST classes.} Figure~\ref{fig:umap} projects 2,000 validation embeddings. On EuroSAT, the SSCL embeddings separate Residential, Industrial, and SeaLake into compact groups, while the baseline mixes Highway, River, and Pasture. On PathMNIST, SSCL splits several classes, like background, debris, and lymphocytes, into multiple separate groups. We suspect this fragmentation explains the lower ARI on PathMNIST, since $K$-Means may assign the pieces of one class to different clusters. A trained probe can recombine these pieces, which would be consistent with SSCL still improving probe accuracy on PathMNIST (Table~\ref{tab:main}).
-
-\begin{figure}[ht]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.95\linewidth]{figures/umap_eurosat.png}\\[2pt]
   \includegraphics[width=0.95\linewidth]{figures/umap_pathmnist.png}
   \caption{UMAP projections of 2,000 validation embeddings, colored by class. Each panel is projected independently, so axes are not comparable across panels.}
   \label{fig:umap}
 \end{figure}
+
+\paragraph{SSCL improves cluster agreement on EuroSAT but not on PathMNIST.} Table~\ref{tab:clustering} reports ARI and NMI. On EuroSAT, SSCL raises test NMI from 0.605 to 0.680 and test ARI from 0.497 to 0.507. On PathMNIST, SSCL lowers test ARI from 0.555 to 0.354 and test NMI from 0.619 to 0.552. On the PathMNIST validation split, SSCL lowers ARI (0.425 to 0.306) and leaves NMI about the same (0.556 vs.\ 0.564).
+
+\paragraph{UMAP shows compact EuroSAT clusters but fragmented PathMNIST classes.} Figure~\ref{fig:umap} projects 2,000 validation embeddings. On EuroSAT, the SSCL embeddings separate Residential, Industrial, and SeaLake into compact groups, while the baseline mixes Highway, River, and Pasture. On PathMNIST, SSCL splits several classes, like background, debris, and lymphocytes, into multiple separate groups. We suspect this fragmentation explains the lower ARI on PathMNIST, since $K$-Means may assign the pieces of one class to different clusters. A trained probe can recombine these pieces, which would be consistent with SSCL still improving probe accuracy on PathMNIST (Table~\ref{tab:main}).
 
 \todo{Update the clustering results once the multi-seed experiment finishes. Add t-SNE if space allows.}
 
@@ -442,6 +449,7 @@ PathMNIST & \texttt{log-reg} (standardized) & 89.09 & \textbf{90.46} & 90.26 & \
 
 
 
+\clearpage
 \bibliographystyle{plainnat}
 \bibliography{custom}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
