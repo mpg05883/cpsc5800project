@@ -257,12 +257,12 @@ The datasets represent two distinct forms of domain shift relative to ImageNet: 
 
 \subsection{Data Preprocessing}
 
-We resize each image to 232 pixels on its shorter edge, center-crop it to $224\times224$, and normalize it with the ImageNet mean and standard deviation. For SSCL, we augment each image twice with a random resized crop to $224\times224$ using a scale in $[0.08, 1.0]$ and an aspect ratio in $[3/4, 4/3]$, color jitter with brightness, contrast, and saturation factors of 0.4 and a hue factor of 0.1 applied with probability 0.8, and Gaussian blur with a kernel size of 23 and $\sigma\in[0.1, 2.0]$ applied with probability 0.5, followed by normalizing each image with the ImageNet mean and standard deviation. Each dataset's splits and labeled subsets were generated using a fixed random seed. Figure~\ref{fig:preprocessing} shows an example of transformed images for both datasets, along with the two SSCL views.
+We resize each image to 232 pixels on its shorter edge, center-crop it to $224\times224$, and normalize it with the ImageNet mean and standard deviation. For SSCL, we randomly augment each image twice with a resized crop to $224\times224$ using a scale in $[0.08, 1.0]$ and an aspect ratio in $[3/4, 4/3]$, color jittering with brightness, contrast, and saturation factors of 0.4 and a hue factor of 0.1, and Gaussian blurring with a kernel size of 23 and $\sigma\in[0.1, 2.0]$, after which each image is normalized with the ImageNet mean and standard deviation again. Each dataset's splits and labeled subsets were produced using a fixed random seed across all runs. Figure~\ref{fig:preprocessing} shows an example of transformed images and SSCl view for both datasets.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\linewidth]{figures/preprocessing_example.pdf}
-  \caption{An example image from each dataset before and after preprocessing. Feature preprocessing is deterministic. The two SSCL views are independent random augmentations of the same image. Normalization is undone for display.}
+  \caption{An example image from EuroSAT RGB (top row) and PathMNIST (bottom row) before and after preprocessing. The two SSCL views are independent random augmentations of the same image. Normalization is undone for display.}
   \label{fig:preprocessing}
 \end{figure}
 
@@ -282,28 +282,31 @@ Weight decay & 0.01 \\
 Batch size & 32 images (64 views) \\
 Epochs & 20 \\
 Projection head & $2048\to2048\to128$ MLP \\
-Trainable parameters & 27.97M \\
 NT-Xent Temperature $\tau$ & 0.2 \\
 \bottomrule
 \end{tabular*}
 \end{table}
 
-Table~\ref{tab:sscl_hparams} lists the SSCL fine-tuning settings used for the image encoders. Both encoders are ResNet-50 \cite{he2015deepresiduallearningimage} models initialized from the supervised \texttt{IMAGENET1K\_V2} ImageNet checkpoint \cite{vryniotis2021torchvision} with the classification layer removed. We use  NT-Xent (Normalized Temperature-Scaled Cross-Entropy) loss \cite{chen2020simpleframeworkcontrastivelearning} as our objective function. For a batch of $N$ images, we create two augmented views of each image, yielding $2N$ views, where the NT-Xent loss for a positive pair of views $(i, j)$ with projected embeddings $\mathbf{z}_i$, $\mathbf{z}_j \in \mathbb{R}^{d_{\mathrm{emb}}}$ is
+Table~\ref{tab:sscl_hparams} lists the SSCL fine-tuning hyperparameters used for the image encoders. Both encoders are ResNet-50 \cite{he2015deepresiduallearningimage} models containing 27.97M trainable parameters initialized from the supervised \texttt{IMAGENET1K\_V2} checkpoint \cite{vryniotis2021torchvision} with the classification layer removed. We use  NT-Xent (Normalized Temperature-Scaled Cross-Entropy) loss \cite{chen2020simpleframeworkcontrastivelearning} as our objective function. For a batch of $N$ images, we create two augmented views of each image, yielding $2N$ views. The NT-Xent loss over all $2N$ views with projected embeddings $\mathbf{z}_i \in \mathbb{R}^{128}$ is
 \begin{equation}
-  \ell_{i,j} = -\log
-  \frac{\exp\!\left(\mathrm{sim}(\mathbf{z}_i, \mathbf{z}_j)/\tau\right)}
+  \mathcal{L} = \frac{1}{2N} \sum_{i=1}^{2N} \ell_{i} \,,
+  \; \;
+  \text{where} 
+  \; \;
+  \ell_{i} = -\log
+  \frac{\exp\!\left(\mathrm{sim}(\mathbf{z}_i, \mathbf{z}_{p(i)})/\tau\right)}
        {\sum_{k=1}^{2N} \mathbb{I}_{[k \neq i]}\,
         \exp\!\left(\mathrm{sim}(\mathbf{z}_i, \mathbf{z}_k)/\tau\right)}
   \label{eq:ntxent}
 \end{equation}
-where $d_{\mathrm{emb}}=128$ is the output dimension of the projection head, $\mathrm{sim}(\cdot,\cdot)$ is cosine similarity, $\tau=0.2$ is the temperature, and $\mathbb{I}_{[k \neq i]}$ is 1 when $k \neq i$. The objective is the mean of $\ell_{i,j}$ over all $2N$ views in the batch, so each positive pair contributes in both directions. All experiments were conducted on the YCRC Bouchet cluster, and we fine-tune each encoder on a single NVIDIA L40S GPU.
+where $p(i)$ is the index of the other view of the same image, with $p(i) = i + N$ for $i \le N$ and $p(i) = i - N$ otherwise, $\ell_i$ is the loss for view $i$ and its positive partner $p(i)$, $\mathrm{sim}(\cdot,\cdot)$ is cosine similarity, $\tau=0.2$ is the temperature, and $\mathbb{I}_{[k \neq i]} = 1$ when $k \neq i$. Here, averaging over all $2N$ views means each positive pair contributes in both directions. All experiments were conducted on the YCRC Bouchet cluster, and we fine-tune each encoder on a single NVIDIA L40S GPU.
 
 \subsection{Downstream Probes}
 
-We use two probes: a logistic regression probe (\texttt{log-reg}) and a $K$-NN probe (\texttt{knn})\footnote{\label{fn:sklearn}We used scikit-learn's implementations for both probes, $K$-Means, and t-SNE \cite{scikit-learn}, and the \texttt{umap-learn} library for UMAP.}. The \texttt{log-reg} probe is a multinomial logistic regression classifier with $\mathcal{L}_2$-regularization, fit with L-BFGS for at most 1,000 iterations. We search the inverse regularization strength $C$ over seven values in $\{10^{-3},\dots,10^{3}\}$. The \texttt{knn} probe uses brute-force search with cosine distance and uniform voting, and we search $K\in\{1,3,5,7,11,15,31\}$. For both probes, we select $C$ or $K$ separately for each encoder and label fraction by validation top-1 accuracy, breaking ties toward smaller values, and only read the test split after tuning the hyperparameters. Both probes using embeddings computed from the fine-tuned encoders on the same labeled subsets of each dataset. 
+We use two probes: a linear probe in the form of logistic regression (\texttt{log-reg}) and a $K$-NN probe (\texttt{knn})\footnote{\label{fn:sklearn}We used scikit-learn's implementations for both probes, $K$-Means, and t-SNE \cite{scikit-learn}, and the \texttt{umap-learn} library for UMAP \cite{SMG2020}.}. The \texttt{log-reg} probe is a multinomial logistic regression classifier with $\mathcal{L}_2$-regularization, fit with L-BFGS for at most 1,000 iterations. We search the inverse regularization strength $C$ over seven values in $\{10^{-3},\dots,10^{3}\}$. The \texttt{knn} probe uses brute-force search with cosine distance and uniform voting, and we search $K\in\{1,3,5,7,11,15,31\}$. For both probes, we select $C$ or $K$ separately for each encoder and label fraction by validation top-1 accuracy, breaking ties toward smaller values. Both probes were fit using embeddings computed from the fine-tuned encoders on the same labeled subsets of each dataset. 
 
 \subsection{Representation Analysis}
-For representation analysis, we use three clustering algorithms: $K$-Means, UMAP, and t-SNE. We fit $K$-Means\textsuperscript{\ref{fn:sklearn}} with k-means++ initialization, 10 restarts, and at most 300 iterations, with $K$ set to the number of classes. UMAP uses 15 neighbors and a minimum distance of 0.1, and t-SNE uses a perplexity of 30 with PCA initialization. We fit the UMAP and t-SNE projections on the same random sample of 2,000 validation images.
+We use $K$-Means clustering \cite{macqueen1967kmeans} to group the fine-tuned embeddings, along with UMAP \cite{mcinnes2018umap} and t-SNE\textsuperscript{\ref{fn:sklearn}} \cite{vandermaaten2008tsne} to visualize the learned embedding space. $K$-Means uses k-means++ initialization \cite{arthur2007kmeanspp}, 10 restarts, and at most 300 iterations, with $K$ set to the number of classes in each dataset. We fit $K$-Means on the unlabeled training embeddings of the baseline and SSCL-tuned encoders, and assign validation and test embeddings to the fitted centroids. UMAP uses 15 neighbors and a minimum distance of 0.1, and t-SNE uses a perplexity of 30 with PCA initialization. We fit the UMAP and t-SNE projections on the same random sample of 2,000 validation images across all runs.
 
 \section{Results}
 
