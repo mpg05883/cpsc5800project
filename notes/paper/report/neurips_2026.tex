@@ -203,7 +203,7 @@ when $k \neq i$. The numerator $\exp\! \left( \mathrm{sim}(z_i, z_j) / \tau \rig
 % \jen{Do we produce negative pairs?}
 
 \subsubsection{Inference}
-After fine-tuning ResNet-50, we discard the MLP projection head and freeze the encoder's weights. Then, we train a linear probe in the form of a logistic regression classifier with $\mathcal{L}_2$-regularization that uses image embeddings produced by the frozen encoder as features and the image's gold labels as targets. It should be noted that only the linear probe uses gold labels — the pre-trained encoder does not use gold labels when it is fine-tuned with SSCL. We then evaluate the linear probe on the test split, and it's accuracy to evaluate the quality of the embeddings during fine-tuning. We will also train a linear probe on the embeddings of an encoder that has not been fine-tuned, and use its performance on the test split as a baseline for the linear probe that is trained on the embeddings from the fine-tuned encoder to see how much SSCL improves the quality of the encoder's embeddings .
+After fine-tuning ResNet-50, we discard the MLP projection head and freeze the encoder's weights. Then, we train a linear probe in the form of a logistic regression classifier with $\mathcal{L}_2$-regularization that uses image embeddings computed by the frozen encoder as features and the image's gold labels as targets. It should be noted that only the linear probe uses gold labels — the pre-trained encoder does not use gold labels when it is fine-tuned with SSCL. We then evaluate the linear probe on the test split, and it's accuracy to evaluate the quality of the embeddings during fine-tuning. We will also train a linear probe on the embeddings of an encoder that has not been fine-tuned, and use its performance on the test split as a baseline for the linear probe that is trained on the embeddings from the fine-tuned encoder to see how much SSCL improves the quality of the encoder's embeddings .
 
 \subsubsection{Potential Challenges}
 
@@ -257,7 +257,7 @@ The datasets represent two distinct forms of domain shift relative to ImageNet: 
 
 \subsection{Data Preprocessing}
 
-We resize each image to 232 pixels on its shorter edge, center-crop it to $224\times224$, and normalize it with the ImageNet mean and standard deviation. For SSCL, we randomly augment each image twice with a resized crop to $224\times224$ using a scale in $[0.08, 1.0]$ and an aspect ratio in $[3/4, 4/3]$, color jittering with brightness, contrast, and saturation factors of 0.4 and a hue factor of 0.1, and Gaussian blurring with a kernel size of 23 and $\sigma\in[0.1, 2.0]$, after which each image is normalized with the ImageNet mean and standard deviation again. Each dataset's splits and labeled subsets were produced using a fixed random seed across all runs. Figure~\ref{fig:preprocessing} shows an example of transformed images and SSCl view for both datasets.
+We resize each image to 232 pixels on its shorter edge, center-crop it to $224\times224$, and normalize it with the ImageNet mean and standard deviation. For SSCL, we randomly augment each image twice with a resized crop to $224\times224$ using a scale in $[0.08, 1.0]$ and an aspect ratio in $[3/4, 4/3]$, color jittering with brightness, contrast, and saturation factors of 0.4 and a hue factor of 0.1, and Gaussian blurring with a kernel size of 23 and $\sigma\in[0.1, 2.0]$, after which each image is normalized with the ImageNet mean and standard deviation again. Each dataset's splits and labeled subsets were created using a fixed random seed across all runs. Figure~\ref{fig:preprocessing} shows an example of transformed images and SSCl view for both datasets.
 
 \begin{figure}[H]
   \centering
@@ -303,7 +303,7 @@ where $p(i)$ is the index of the other view of the same image, with $p(i) = i + 
 
 \subsection{Downstream Probes}
 
-We use two probes: a linear probe in the form of logistic regression (\texttt{log-reg}) and a $K$-NN probe (\texttt{knn})\footnote{\label{fn:sklearn}We used scikit-learn's implementations for both probes, $K$-Means, and t-SNE \cite{scikit-learn}, and the \texttt{umap-learn} library for UMAP \cite{SMG2020}.}. The \texttt{log-reg} probe is a multinomial logistic regression classifier with $\mathcal{L}_2$-regularization, fit with L-BFGS for at most 1,000 iterations. We search the inverse regularization strength $C$ over seven values in $\{10^{-3},\dots,10^{3}\}$. The \texttt{knn} probe uses brute-force search with cosine distance and uniform voting, and we search $K\in\{1,3,5,7,11,15,31\}$. For both probes, we select $C$ or $K$ separately for each encoder and label fraction by validation top-1 accuracy, breaking ties toward smaller values. Both probes were fit using embeddings computed from the fine-tuned encoders on the same labeled subsets of each dataset. 
+We use two probes: a linear probe in the form of logistic regression (\texttt{log-reg}) and a $K$-NN probe (\texttt{knn})\footnote{\label{fn:sklearn}We use \texttt{scikit-learn} \cite{scikit-learn} for both probes, $K$-Means, and t-SNE, and  \texttt{umap-learn} \cite{SMG2020} for UMAP.}. The \texttt{log-reg} probe is a multinomial logistic regression classifier with $\mathcal{L}_2$-regularization, fit with L-BFGS for at most 1,000 iterations. We search the inverse regularization strength $C$ over seven values in $\{10^{-3},\dots,10^{3}\}$. The \texttt{knn} probe uses brute-force search with cosine distance and uniform voting, and we search $K\in\{1,3,5,7,11,15,31\}$. For both probes, we select $C$ or $K$ separately for each encoder and label fraction by validation top-1 accuracy, breaking ties toward smaller values. Both probes were fit using embeddings computed from the fine-tuned encoders on the same labeled subsets of each dataset. 
 
 \subsection{Representation Analysis}
 We use $K$-Means clustering \cite{macqueen1967kmeans} to group the fine-tuned embeddings, along with UMAP \cite{mcinnes2018umap} and t-SNE\textsuperscript{\ref{fn:sklearn}} \cite{vandermaaten2008tsne} to visualize the learned embedding space. $K$-Means uses k-means++ initialization \cite{arthur2007kmeanspp}, 10 restarts, and at most 300 iterations, with $K$ set to the number of classes in each dataset. We fit $K$-Means on the unlabeled training embeddings of the baseline and SSCL-tuned encoders, and assign validation and test embeddings to the fitted centroids. UMAP uses 15 neighbors and a minimum distance of 0.1, and t-SNE uses a perplexity of 30 with PCA initialization. We fit the UMAP and t-SNE projections on the same random sample of 2,000 validation images across all runs.
@@ -313,32 +313,20 @@ We use $K$-Means clustering \cite{macqueen1967kmeans} to group the fine-tuned em
 \subsection{Evaluation Criteria}
 
 \paragraph{Evaluation Protocol.}
-We primarily evaluate whether SSCL improves the downstream classification performance and representation quality. We compare the original pre-trained encoder and the SSCL-tuned encoder using two methods: linear probing and $K$-nearest neighbors ($K$-NN). For linear probing, we freeze each encoder and train a logistic-regression classifier on its embeddings. For $K$-NN, we classify images using cosine similarity to labeled training embeddings. 
+We evaluate whether SSCL improves the downstream classification performance and representation quality. We compare downstream classification performance by training and evaluating $\texttt{log-reg}$ and $\texttt{KNN}$ probes on embeddings from the original pre-trained encoder and the SSCL fine-tuned. For the \texttt{log-reg} probes, we freeze each encoder and train a logistic-regression classifier on its embeddings. For the $\texttt{KNN}$ probes, we classify images using cosine similarity to labeled training embeddings. We evaluate both probes under $1\%$, $10\%$, and $100\%$ labeled-data conditions using class-stratified labeled subset.
 
-We evaluate both under $1\%$, $10\%$, and $100\%$ labeled-data conditions. We use class-stratified labeled subsets and ensure that the original and tuned encoders receive identical labeled examples within each experimental seed. We use full training set for SSCL without labels.
-
-
-For fair comparison, we use the same pre-trained backbone, image preprocessing, downstream evaluation protocol, labeled subsets, and hyperparameters across conditions. Hyperparameters and model checkpoints will be selected using validation data only, and the held-out test set will be reserved for final evaluation.
-
-In addition, we compare the latent representation space of both the original pre-trained encoder and the SSCL-fined encoder to qualitatively assess whether contrastive adaptation produces more semantically meaningful representations. We examine whether images belonging to the same class form more compact and distinguishable clusters. We further quantify the alignment between the learned clusters and ground-truth classes using $K$-Means clustering.
-
+In addition, we compare the embedding spaces of both the original pre-trained encoder and the SSCL fine-tuned encoder to assess whether SSCL produces more semantically meaningful representations. We qualitatively examine whether images belonging to the same class form more compact and distinguishable clusters using UMAP and t-SNE, and quantitatively examine the alignment between the learned clusters and ground-truth classes using $K$-Means clustering. 
 
 \paragraph{Evaluation Metrics.}
+For the classification tasks, our primary metric is top-1 classification accuracy, with macro-averaged F1 as a secondary metric. For clustering, we evaluate the embedding space clusters via Adjusted Rand Index (ARI) and Normalized Mutual Information (NMI). 
 
-Our primary metric will be top-1 classification accuracy, with macro-averaged F1 as a secondary metric. We  additionally measure the organization of encoder embeddings using $K$-Means clustering, Adjusted Rand Index (ARI), and Normalized Mutual Information (NMI). UMAP and t-SNE are used for qualitative representation analysis.
-
-% \paragraph{Statistical Analysis}
-
-% \jen{brb}
-
-% \mike{tbh we can prob skip this for the proposal}
 
 \subsection{Main Results}
 \label{sec:main_results}
 
 \begin{table}[H]
 \centering
-\caption{Test accuracy (Acc.) and macro-averaged F1 (Macro-F1), both in \%, of the frozen baseline (Base.) and SSCL-tuned encoders at 1\%, 10\%, and 100\% labeled training data (higher is better). The better encoder in each pair is \textbf{bold}.}
+\caption{Test accuracy (Acc.) and macro-averaged F1 (Macro-F1) in \% for the frozen pre-trained baseline (Base.) and SSCL fine-tuned encoders at 1\%, 10\%, and 100\% labeled training data (higher is better). The better encoder in each pair is \textbf{bold}.}
 \label{tab:main}
 \small
 \setlength{\tabcolsep}{3.5pt}
@@ -363,11 +351,11 @@ PathMNIST & \texttt{log-reg} & Acc. & 89.43 & \textbf{90.33} & 90.10 & \textbf{9
 
 \todo{Update these results once the multi-seed experiment finishes.}
 
-\paragraph{SSCL outperforms the frozen baseline in every setting.} Table~\ref{tab:main} reports test accuracy. SSCL has higher test accuracy than the baseline in all 24 comparisons across both datasets, 3 label fractions, and the 4 probe variants (Tables~\ref{tab:main} and~\ref{tab:ablation}).
+\paragraph{SSCL outperforms the frozen baseline in every setting.} Table~\ref{tab:main} reports the probes's test accuracy and macro-averaged F1 when using embeddings from the frozen pre-trained encoder and SSCL fine-tuned encoder. Across all probes and label fractions, using the embeddings from the SSCL fine-tuned encoder yielded better performance according to both metrics than using embeddings from the frozen encoder. This illustrates that SSCL facilitated meaningful representation learning. We suspect this is because ImageNet features are not tuned to satellite imagery or histopathology, so contrastive training on the unlabeled in-domain images adapts the encoder to features that matter in these domains, like land texture and tissue structure, without any labels. Gains in macro-averaged F1 as well as accuracy suggest that the improvement is not limited to the most common classes. Together, these results show that unlabeled domain data can improve a general-purpose encoder when labels are scarce. 
 
-\paragraph{The SSCL gain shrinks as labels increase, except for \texttt{log-reg} on PathMNIST.} On EuroSAT, the gain falls from 3.04 to 1.67 to 1.26 points for \texttt{log-reg} and from 7.86 to 5.04 to 3.15 points for \texttt{knn} at 1\%, 10\%, and 100\% labels. On PathMNIST, the \texttt{knn} gain falls from 6.33 to 2.69 to 2.16 points, but the \texttt{log-reg} gain does not (0.90, 1.98, and 2.02 points). Figure~\ref{fig:label_fraction} plots these trends.
+\paragraph{SSCL gains shrinks as labels increase, except for \texttt{log-reg} on PathMNIST.} On EuroSAT, the gain falls from 3.04 to 1.67 to 1.26 points for \texttt{log-reg} and from 7.86 to 5.04 to 3.15 points for \texttt{knn} at 1\%, 10\%, and 100\% labels. On PathMNIST, the \texttt{knn} gain falls from 6.33 to 2.69 to 2.16 points, but the \texttt{log-reg} gain does not (0.90, 1.98, and 2.02 points). Figure~\ref{fig:label_fraction} plots these trends.
 
-\paragraph{\texttt{log-reg} outperforms \texttt{knn}.} For every dataset, label fraction, and encoder, \texttt{log-reg} has higher test accuracy than \texttt{knn}.
+\paragraph{\texttt{log-reg} outperforms \texttt{knn}.} For every dataset and label fraction, \texttt{log-reg} probes outperform the \texttt{knn} probes on both accuracy and macro-averaged F1.
 
 \paragraph{PathMNIST test accuracy is far below validation accuracy.} For SSCL with \texttt{log-reg} at 100\% labels, accuracy is 99.55\% on validation but 92.79\% on test. Mean RGB values of the train and test images are close, but their pixel intensity histograms are not. The train and validation histograms overlap almost exactly, while the test histogram has sharp spikes at fixed intensities and a rise at 1.0 in the blue channel. Per-class recall falls most for cancer-associated stroma (0.987 to 0.513 for SSCL) and also falls for normal colon mucosa (0.997 to 0.833) and mucus (0.994 to 0.918). We suspect this is because the test images come from a different stain, scanner, or image processing pipeline than the train and validation images. We therefore report test accuracy as our headline metric.
 
