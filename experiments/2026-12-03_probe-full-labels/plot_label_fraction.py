@@ -43,9 +43,9 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def load_selected() -> dict:
-    """Return test accuracy per seed, keyed by (dataset, variant, encoder,
-    fraction)."""
+def load_selected(metric: str = "test_accuracy") -> dict:
+    """Return ``metric`` (in percent) per seed, keyed by (dataset, variant,
+    encoder, fraction)."""
     load_dotenv(resolve_dotenv_file())
     project = f"{os.environ['WANDB_ENTITY']}/{os.environ['WANDB_PROJECT']}"
     api = wandb.Api()
@@ -75,7 +75,7 @@ def load_selected() -> dict:
                 row
                 for row in run.scan_history()
                 if row.get("record_type") == "selected_probe"
-                and row.get("test_accuracy") is not None
+                and row.get(metric) is not None
             ]
             if not rows:
                 continue
@@ -87,7 +87,7 @@ def load_selected() -> dict:
                     row["encoder"],
                     float(row["label_fraction"]),
                 )
-                scores.setdefault(key, []).append(100 * row["test_accuracy"])
+                scores.setdefault(key, []).append(100 * row[metric])
     return scores
 
 
