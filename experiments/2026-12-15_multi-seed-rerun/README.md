@@ -232,7 +232,9 @@ For each endpoint, the gain is fine-tuned minus pretrained within each seed.
 The table gives the mean gain, a pointwise 95% t interval (4 degrees of
 freedom), and a two-sided one-sample t-test of the 5 gains against 0. The
 Holm column adjusts the p-values over all 52 endpoints, and `*` marks Holm p
-below 0.05. Probe gains are in percentage points. Clustering gains are in ARI
+below 0.05. This Holm adjustment covers all 52 endpoints. The `p_holm` column of
+`results/significance.csv` adjusts only the 12 main-table accuracy comparisons,
+so the two columns differ for the same cell. Probe gains are in percentage points. Clustering gains are in ARI
 or NMI units. `view_results.ipynb` computes the table.
 
 - **Holm-significant:** 28 of 52. This is all 24 EuroSAT probe cells, EuroSAT
@@ -244,64 +246,64 @@ or NMI units. `view_results.ipynb` computes the table.
 - **PathMNIST ARI:** the gain is negative in all 5 seeds, but the Holm p of
   0.2643 does not pass. Report it as a consistent direction, not as a
   significant drop.
-- **Sign-flip check:** the exact sign-flip p-value is in the notebook table.
-  With 5 seeds its smallest value is 0.0625, so it cannot reject at 0.05.
+- **Sign-flip check:** the last column is the exact sign-flip p-value. With 5
+  seeds its smallest value is 0.0625, so it cannot reject at 0.05.
 - **Scope:** the tests cover seed, label-sampling and K-means variance for
   the fixed splits and test sets. They say nothing about new splits or other
   test samples. The t-test assumes roughly normal gains, which 5 seeds
   cannot check.
 
-| Task | Dataset | Probe | Labels | Metric | Mean gain [95% CI] | Seeds up | p | Holm p |
-|---|---|---|---|---|---|---|---|---|
-| classification | eurosat | knn-cosine | 100% | accuracy | +3.23 [3.07, 3.39] | 5 of 5 | <0.0001 | <0.0001 * |
-| classification | eurosat | knn-cosine | 100% | macro_f1 | +3.57 [3.39, 3.76] | 5 of 5 | <0.0001 | <0.0001 * |
-| classification | eurosat | knn-cosine | 10% | accuracy | +5.79 [5.06, 6.51] | 5 of 5 | <0.0001 | 0.0011 * |
-| classification | eurosat | knn-cosine | 10% | macro_f1 | +6.47 [5.68, 7.26] | 5 of 5 | <0.0001 | 0.0010 * |
-| classification | eurosat | knn-cosine | 1% | accuracy | +9.17 [7.47, 10.87] | 5 of 5 | 0.0001 | 0.0044 * |
-| classification | eurosat | knn-cosine | 1% | macro_f1 | +10.22 [8.64, 11.80] | 5 of 5 | <0.0001 | 0.0023 * |
-| classification | eurosat | knn-euclidean | 100% | accuracy | +2.97 [2.69, 3.25] | 5 of 5 | <0.0001 | 0.0004 * |
-| classification | eurosat | knn-euclidean | 100% | macro_f1 | +3.22 [2.94, 3.50] | 5 of 5 | <0.0001 | 0.0003 * |
-| classification | eurosat | knn-euclidean | 10% | accuracy | +6.03 [5.63, 6.43] | 5 of 5 | <0.0001 | <0.0001 * |
-| classification | eurosat | knn-euclidean | 10% | macro_f1 | +6.62 [6.14, 7.11] | 5 of 5 | <0.0001 | 0.0001 * |
-| classification | eurosat | knn-euclidean | 1% | accuracy | +8.78 [6.99, 10.56] | 5 of 5 | 0.0002 | 0.0062 * |
-| classification | eurosat | knn-euclidean | 1% | macro_f1 | +9.98 [8.18, 11.78] | 5 of 5 | 0.0001 | 0.0040 * |
-| classification | eurosat | logreg-raw | 100% | accuracy | +1.21 [1.04, 1.38] | 5 of 5 | <0.0001 | 0.0016 * |
-| classification | eurosat | logreg-raw | 100% | macro_f1 | +1.26 [1.08, 1.45] | 5 of 5 | <0.0001 | 0.0020 * |
-| classification | eurosat | logreg-raw | 10% | accuracy | +1.79 [1.20, 2.37] | 5 of 5 | 0.0011 | 0.0296 * |
-| classification | eurosat | logreg-raw | 10% | macro_f1 | +1.89 [1.26, 2.52] | 5 of 5 | 0.0012 | 0.0312 * |
-| classification | eurosat | logreg-raw | 1% | accuracy | +4.24 [2.88, 5.59] | 5 of 5 | 0.0010 | 0.0292 * |
-| classification | eurosat | logreg-raw | 1% | macro_f1 | +4.49 [3.12, 5.86] | 5 of 5 | 0.0008 | 0.0258 * |
-| classification | eurosat | logreg-scaled | 100% | accuracy | +1.54 [1.30, 1.78] | 5 of 5 | <0.0001 | 0.0023 * |
-| classification | eurosat | logreg-scaled | 100% | macro_f1 | +1.62 [1.37, 1.87] | 5 of 5 | <0.0001 | 0.0023 * |
-| classification | eurosat | logreg-scaled | 10% | accuracy | +2.41 [1.81, 3.01] | 5 of 5 | 0.0004 | 0.0128 * |
-| classification | eurosat | logreg-scaled | 10% | macro_f1 | +2.50 [1.83, 3.17] | 5 of 5 | 0.0005 | 0.0168 * |
-| classification | eurosat | logreg-scaled | 1% | accuracy | +5.30 [3.60, 6.99] | 5 of 5 | 0.0010 | 0.0292 * |
-| classification | eurosat | logreg-scaled | 1% | macro_f1 | +5.65 [3.91, 7.40] | 5 of 5 | 0.0008 | 0.0261 * |
-| classification | pathmnist | knn-cosine | 100% | accuracy | +1.95 [0.87, 3.03] | 5 of 5 | 0.0074 | 0.1285 |
-| classification | pathmnist | knn-cosine | 100% | macro_f1 | +3.13 [2.04, 4.22] | 5 of 5 | 0.0013 | 0.0346 * |
-| classification | pathmnist | knn-cosine | 10% | accuracy | +3.16 [1.59, 4.72] | 5 of 5 | 0.0050 | 0.1053 |
-| classification | pathmnist | knn-cosine | 10% | macro_f1 | +4.16 [2.47, 5.85] | 5 of 5 | 0.0024 | 0.0572 |
-| classification | pathmnist | knn-cosine | 1% | accuracy | +6.25 [2.67, 9.83] | 5 of 5 | 0.0083 | 0.1285 |
-| classification | pathmnist | knn-cosine | 1% | macro_f1 | +7.48 [3.47, 11.49] | 5 of 5 | 0.0066 | 0.1285 |
-| classification | pathmnist | knn-euclidean | 100% | accuracy | +1.48 [0.06, 2.90] | 5 of 5 | 0.0445 | 0.2980 |
-| classification | pathmnist | knn-euclidean | 100% | macro_f1 | +2.71 [1.25, 4.17] | 5 of 5 | 0.0067 | 0.1285 |
-| classification | pathmnist | knn-euclidean | 10% | accuracy | +2.58 [0.63, 4.54] | 5 of 5 | 0.0215 | 0.2578 |
-| classification | pathmnist | knn-euclidean | 10% | macro_f1 | +3.50 [1.42, 5.58] | 5 of 5 | 0.0096 | 0.1337 |
-| classification | pathmnist | knn-euclidean | 1% | accuracy | +4.57 [2.68, 6.47] | 5 of 5 | 0.0026 | 0.0589 |
-| classification | pathmnist | knn-euclidean | 1% | macro_f1 | +4.93 [2.87, 6.98] | 5 of 5 | 0.0027 | 0.0589 |
-| classification | pathmnist | logreg-raw | 100% | accuracy | +0.86 [-0.07, 1.79] | 5 of 5 | 0.0615 | 0.3075 |
-| classification | pathmnist | logreg-raw | 100% | macro_f1 | +2.00 [0.94, 3.07] | 5 of 5 | 0.0064 | 0.1285 |
-| classification | pathmnist | logreg-raw | 10% | accuracy | +1.16 [0.06, 2.27] | 4 of 5 | 0.0426 | 0.2980 |
-| classification | pathmnist | logreg-raw | 10% | macro_f1 | +1.78 [0.53, 3.03] | 5 of 5 | 0.0167 | 0.2172 |
-| classification | pathmnist | logreg-raw | 1% | accuracy | +1.82 [-0.25, 3.89] | 5 of 5 | 0.0710 | 0.3075 |
-| classification | pathmnist | logreg-raw | 1% | macro_f1 | +2.09 [-0.67, 4.85] | 5 of 5 | 0.1031 | 0.3093 |
-| classification | pathmnist | logreg-scaled | 100% | accuracy | +1.21 [0.24, 2.19] | 5 of 5 | 0.0257 | 0.2643 |
-| classification | pathmnist | logreg-scaled | 100% | macro_f1 | +2.25 [1.03, 3.47] | 5 of 5 | 0.0069 | 0.1285 |
-| classification | pathmnist | logreg-scaled | 10% | accuracy | +1.81 [1.11, 2.51] | 5 of 5 | 0.0020 | 0.0491 * |
-| classification | pathmnist | logreg-scaled | 10% | macro_f1 | +2.75 [2.00, 3.49] | 5 of 5 | 0.0005 | 0.0169 * |
-| classification | pathmnist | logreg-scaled | 1% | accuracy | +2.92 [0.54, 5.31] | 5 of 5 | 0.0272 | 0.2643 |
-| classification | pathmnist | logreg-scaled | 1% | macro_f1 | +3.43 [0.42, 6.44] | 5 of 5 | 0.0342 | 0.2733 |
-| clustering | eurosat | kmeans | - | ari | -0.017 [-0.080, 0.046] | 3 of 5 | 0.4914 | 0.4914 |
-| clustering | eurosat | kmeans | - | nmi | +0.065 [0.051, 0.079] | 5 of 5 | 0.0002 | 0.0078 * |
-| clustering | pathmnist | kmeans | - | ari | -0.157 [-0.281, -0.034] | 0 of 5 | 0.0240 | 0.2643 |
-| clustering | pathmnist | kmeans | - | nmi | -0.053 [-0.134, 0.029] | 1 of 5 | 0.1459 | 0.3093 |
+| Task | Dataset | Probe | Labels | Metric | Mean gain [95% CI] | Seeds up | p | Holm p | Sign-flip p |
+|---|---|---|---|---|---|---|---|---|---|
+| classification | eurosat | knn-cosine | 100% | accuracy | +3.23 [3.07, 3.39] | 5 of 5 | <0.0001 | <0.0001 * | 0.0625 |
+| classification | eurosat | knn-cosine | 100% | macro_f1 | +3.57 [3.39, 3.76] | 5 of 5 | <0.0001 | <0.0001 * | 0.0625 |
+| classification | eurosat | knn-cosine | 10% | accuracy | +5.79 [5.06, 6.51] | 5 of 5 | <0.0001 | 0.0011 * | 0.0625 |
+| classification | eurosat | knn-cosine | 10% | macro_f1 | +6.47 [5.68, 7.26] | 5 of 5 | <0.0001 | 0.0010 * | 0.0625 |
+| classification | eurosat | knn-cosine | 1% | accuracy | +9.17 [7.47, 10.87] | 5 of 5 | 0.0001 | 0.0044 * | 0.0625 |
+| classification | eurosat | knn-cosine | 1% | macro_f1 | +10.22 [8.64, 11.80] | 5 of 5 | <0.0001 | 0.0023 * | 0.0625 |
+| classification | eurosat | knn-euclidean | 100% | accuracy | +2.97 [2.69, 3.25] | 5 of 5 | <0.0001 | 0.0004 * | 0.0625 |
+| classification | eurosat | knn-euclidean | 100% | macro_f1 | +3.22 [2.94, 3.50] | 5 of 5 | <0.0001 | 0.0003 * | 0.0625 |
+| classification | eurosat | knn-euclidean | 10% | accuracy | +6.03 [5.63, 6.43] | 5 of 5 | <0.0001 | <0.0001 * | 0.0625 |
+| classification | eurosat | knn-euclidean | 10% | macro_f1 | +6.62 [6.14, 7.11] | 5 of 5 | <0.0001 | 0.0001 * | 0.0625 |
+| classification | eurosat | knn-euclidean | 1% | accuracy | +8.78 [6.99, 10.56] | 5 of 5 | 0.0002 | 0.0062 * | 0.0625 |
+| classification | eurosat | knn-euclidean | 1% | macro_f1 | +9.98 [8.18, 11.78] | 5 of 5 | 0.0001 | 0.0040 * | 0.0625 |
+| classification | eurosat | logreg-raw | 100% | accuracy | +1.21 [1.04, 1.38] | 5 of 5 | <0.0001 | 0.0016 * | 0.0625 |
+| classification | eurosat | logreg-raw | 100% | macro_f1 | +1.26 [1.08, 1.45] | 5 of 5 | <0.0001 | 0.0020 * | 0.0625 |
+| classification | eurosat | logreg-raw | 10% | accuracy | +1.79 [1.20, 2.37] | 5 of 5 | 0.0011 | 0.0296 * | 0.0625 |
+| classification | eurosat | logreg-raw | 10% | macro_f1 | +1.89 [1.26, 2.52] | 5 of 5 | 0.0012 | 0.0312 * | 0.0625 |
+| classification | eurosat | logreg-raw | 1% | accuracy | +4.24 [2.88, 5.59] | 5 of 5 | 0.0010 | 0.0292 * | 0.0625 |
+| classification | eurosat | logreg-raw | 1% | macro_f1 | +4.49 [3.12, 5.86] | 5 of 5 | 0.0008 | 0.0258 * | 0.0625 |
+| classification | eurosat | logreg-scaled | 100% | accuracy | +1.54 [1.30, 1.78] | 5 of 5 | <0.0001 | 0.0023 * | 0.0625 |
+| classification | eurosat | logreg-scaled | 100% | macro_f1 | +1.62 [1.37, 1.87] | 5 of 5 | <0.0001 | 0.0023 * | 0.0625 |
+| classification | eurosat | logreg-scaled | 10% | accuracy | +2.41 [1.81, 3.01] | 5 of 5 | 0.0004 | 0.0128 * | 0.0625 |
+| classification | eurosat | logreg-scaled | 10% | macro_f1 | +2.50 [1.83, 3.17] | 5 of 5 | 0.0005 | 0.0168 * | 0.0625 |
+| classification | eurosat | logreg-scaled | 1% | accuracy | +5.30 [3.60, 6.99] | 5 of 5 | 0.0010 | 0.0292 * | 0.0625 |
+| classification | eurosat | logreg-scaled | 1% | macro_f1 | +5.65 [3.91, 7.40] | 5 of 5 | 0.0008 | 0.0261 * | 0.0625 |
+| classification | pathmnist | knn-cosine | 100% | accuracy | +1.95 [0.87, 3.03] | 5 of 5 | 0.0074 | 0.1285 | 0.0625 |
+| classification | pathmnist | knn-cosine | 100% | macro_f1 | +3.13 [2.04, 4.22] | 5 of 5 | 0.0013 | 0.0346 * | 0.0625 |
+| classification | pathmnist | knn-cosine | 10% | accuracy | +3.16 [1.59, 4.72] | 5 of 5 | 0.0050 | 0.1053 | 0.0625 |
+| classification | pathmnist | knn-cosine | 10% | macro_f1 | +4.16 [2.47, 5.85] | 5 of 5 | 0.0024 | 0.0572 | 0.0625 |
+| classification | pathmnist | knn-cosine | 1% | accuracy | +6.25 [2.67, 9.83] | 5 of 5 | 0.0083 | 0.1285 | 0.0625 |
+| classification | pathmnist | knn-cosine | 1% | macro_f1 | +7.48 [3.47, 11.49] | 5 of 5 | 0.0066 | 0.1285 | 0.0625 |
+| classification | pathmnist | knn-euclidean | 100% | accuracy | +1.48 [0.06, 2.90] | 5 of 5 | 0.0445 | 0.2980 | 0.0625 |
+| classification | pathmnist | knn-euclidean | 100% | macro_f1 | +2.71 [1.25, 4.17] | 5 of 5 | 0.0067 | 0.1285 | 0.0625 |
+| classification | pathmnist | knn-euclidean | 10% | accuracy | +2.58 [0.63, 4.54] | 5 of 5 | 0.0215 | 0.2578 | 0.0625 |
+| classification | pathmnist | knn-euclidean | 10% | macro_f1 | +3.50 [1.42, 5.58] | 5 of 5 | 0.0096 | 0.1337 | 0.0625 |
+| classification | pathmnist | knn-euclidean | 1% | accuracy | +4.57 [2.68, 6.47] | 5 of 5 | 0.0026 | 0.0589 | 0.0625 |
+| classification | pathmnist | knn-euclidean | 1% | macro_f1 | +4.93 [2.87, 6.98] | 5 of 5 | 0.0027 | 0.0589 | 0.0625 |
+| classification | pathmnist | logreg-raw | 100% | accuracy | +0.86 [-0.07, 1.79] | 5 of 5 | 0.0615 | 0.3075 | 0.0625 |
+| classification | pathmnist | logreg-raw | 100% | macro_f1 | +2.00 [0.94, 3.07] | 5 of 5 | 0.0064 | 0.1285 | 0.0625 |
+| classification | pathmnist | logreg-raw | 10% | accuracy | +1.16 [0.06, 2.27] | 4 of 5 | 0.0426 | 0.2980 | 0.1250 |
+| classification | pathmnist | logreg-raw | 10% | macro_f1 | +1.78 [0.53, 3.03] | 5 of 5 | 0.0167 | 0.2172 | 0.0625 |
+| classification | pathmnist | logreg-raw | 1% | accuracy | +1.82 [-0.25, 3.89] | 5 of 5 | 0.0710 | 0.3075 | 0.0625 |
+| classification | pathmnist | logreg-raw | 1% | macro_f1 | +2.09 [-0.67, 4.85] | 5 of 5 | 0.1031 | 0.3093 | 0.0625 |
+| classification | pathmnist | logreg-scaled | 100% | accuracy | +1.21 [0.24, 2.19] | 5 of 5 | 0.0257 | 0.2643 | 0.0625 |
+| classification | pathmnist | logreg-scaled | 100% | macro_f1 | +2.25 [1.03, 3.47] | 5 of 5 | 0.0069 | 0.1285 | 0.0625 |
+| classification | pathmnist | logreg-scaled | 10% | accuracy | +1.81 [1.11, 2.51] | 5 of 5 | 0.0020 | 0.0491 * | 0.0625 |
+| classification | pathmnist | logreg-scaled | 10% | macro_f1 | +2.75 [2.00, 3.49] | 5 of 5 | 0.0005 | 0.0169 * | 0.0625 |
+| classification | pathmnist | logreg-scaled | 1% | accuracy | +2.92 [0.54, 5.31] | 5 of 5 | 0.0272 | 0.2643 | 0.0625 |
+| classification | pathmnist | logreg-scaled | 1% | macro_f1 | +3.43 [0.42, 6.44] | 5 of 5 | 0.0342 | 0.2733 | 0.0625 |
+| clustering | eurosat | kmeans | - | ari | -0.017 [-0.080, 0.046] | 3 of 5 | 0.4914 | 0.4914 | 0.5625 |
+| clustering | eurosat | kmeans | - | nmi | +0.065 [0.051, 0.079] | 5 of 5 | 0.0002 | 0.0078 * | 0.0625 |
+| clustering | pathmnist | kmeans | - | ari | -0.157 [-0.281, -0.034] | 0 of 5 | 0.0240 | 0.2643 | 0.0625 |
+| clustering | pathmnist | kmeans | - | nmi | -0.053 [-0.134, 0.029] | 1 of 5 | 0.1459 | 0.3093 | 0.1875 |
