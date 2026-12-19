@@ -24,7 +24,7 @@ PROBES = {
     "logreg-raw": ("Logistic regression", "tab:blue"),
     "knn-cosine": ("KNN", "tab:orange"),
 }
-ENCODERS = {"sscl": ("SSCL", "-"), "baseline": ("Baseline", "--")}
+ENCODERS = {"sscl": ("SSCL", "-"), "baseline": ("Base.", "--")}
 DATASETS = {"eurosat": "EuroSAT RGB", "pathmnist": "PathMNIST"}
 
 
@@ -68,7 +68,7 @@ def load_selected() -> dict:
 def main() -> None:
     args = parse_args()
     scores = load_selected()
-    fig, axes = plt.subplots(1, 2, figsize=(6.5, 2.6))
+    fig, axes = plt.subplots(1, 2, figsize=(6.5, 2.6), sharey=True)
     for ax, (dataset, title) in zip(axes, DATASETS.items()):
         for variant, (probe, color) in PROBES.items():
             for encoder, (name, style) in ENCODERS.items():
@@ -86,7 +86,7 @@ def main() -> None:
                     linestyle=style,
                     marker="o",
                     markersize=3,
-                    label=f"{probe}, {name}",
+                    label=f"{probe} ({name})",
                 )
         ax.set_xscale("log")
         ax.set_xticks([1, 10, 100])
@@ -95,7 +95,9 @@ def main() -> None:
         ax.set_title(title, fontsize=9)
         ax.grid(alpha=0.3)
     axes[0].set_ylabel("Test accuracy (%)")
-    axes[1].legend(fontsize=6, loc="lower right")
+    axes[0].set_ylim(73, 100)
+    for ax in axes:
+        ax.legend(fontsize=6, loc="lower left", ncol=2)
     fig.tight_layout()
     args.output.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(args.output)

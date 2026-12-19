@@ -115,6 +115,10 @@
 }
 
 
+% Leave spare room at the bottom of a page instead of stretching the
+% space between paragraphs.
+\raggedbottom
+
 \begin{document}
 
 
@@ -323,10 +327,8 @@ For representation analysis, we use three clustering algorithms: $K$-Means, UMAP
 
 \subsection{Evaluation Criteria}
 
-We primarily evaluate whether SSCL improves the downstream classification performance and representation quality. 
-
-\paragraph{Evaluation Protocol}
-We compare the original pretrained encoder and the SSCL-tuned encoder using two methods: linear probing and $K$-nearest neighbors ($K$-NN). For linear probing, we freeze each encoder and train a logistic-regression classifier on its embeddings. For $K$-NN, we classify images using cosine similarity to labeled training embeddings. 
+\paragraph{Evaluation Protocol.}
+We primarily evaluate whether SSCL improves the downstream classification performance and representation quality. We compare the original pretrained encoder and the SSCL-tuned encoder using two methods: linear probing and $K$-nearest neighbors ($K$-NN). For linear probing, we freeze each encoder and train a logistic-regression classifier on its embeddings. For $K$-NN, we classify images using cosine similarity to labeled training embeddings. 
 
 We evaluate both under $1\%$, $10\%$, and $100\%$ labeled-data conditions. We use class-stratified labeled subsets and ensure that the original and tuned encoders receive identical labeled examples within each experimental seed. We use full training set for SSCL without labels.
 
@@ -336,7 +338,7 @@ For fair comparison, we use the same pretrained backbone, image preprocessing, d
 In addition, we compare the latent representation space of both the original pretrained encoder and the SSCL-fined encoder to qualitatively assess whether contrastive adaptation produces more semantically meaningful representations. We examine whether images belonging to the same class form more compact and distinguishable clusters. We further quantify the alignment between the learned clusters and ground-truth classes using $K$-Means clustering.
 
 
-\paragraph{Evaluation Metrics}
+\paragraph{Evaluation Metrics.}
 
 Our primary metric will be top-1 classification accuracy, with macro-averaged F1 as a secondary metric. We  additionally measure the organization of encoder embeddings using $K$-Means clustering, Adjusted Rand Index (ARI), and Normalized Mutual Information (NMI). UMAP and t-SNE are used for qualitative representation analysis.
 
