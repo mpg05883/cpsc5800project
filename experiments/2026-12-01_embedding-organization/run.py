@@ -260,7 +260,7 @@ def _log_results(run, directory: Path, rows: list[dict]) -> None:
 def run_experiment(args: argparse.Namespace) -> None:
     source = _source_config(args.embedding_dir)
     dataset = source["dataset"]
-    split_seed = source["seed"]
+    split_seed = source.get("split_seed", source["seed"])
     seed = split_seed if args.analysis_seed is None else args.analysis_seed
     methods = PROJECTION_CHOICES[args.projections]
     if args.n_init <= 0 or args.max_iter <= 0:
@@ -341,7 +341,7 @@ def run_experiment(args: argparse.Namespace) -> None:
             argparse.Namespace(**config, wandb_mode="online"),
             job_type="evaluate",
             name=f"{dataset}-{args.output_dir.name}",
-            group=EXPERIMENT,
+            group=args.wandb_group,
             config=create_slurm_config(),
         )
 
@@ -425,6 +425,11 @@ def main(argv: list[str] | None = None) -> None:
         "--evaluate-test",
         action="store_true",
         help="Score fitted centers on the held-out test split.",
+    )
+    parser.add_argument(
+        "--wandb-group",
+        default=EXPERIMENT,
+        help="W&B run group (default: this experiment's name).",
     )
     parser.add_argument(
         "--real", action="store_true", help="Enable online W&B tracking."
