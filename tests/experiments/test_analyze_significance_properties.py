@@ -63,3 +63,15 @@ def test_paired_gain_matches_scipy(mod):
         f = mod.paired_gain(-g)
         assert np.isclose(f["gain_ci_low"], -r["gain_ci_high"])
         assert np.isclose(f["p_ttest"], r["p_ttest"])
+
+
+def test_sign_flip_p_properties(mod):
+    rng = np.random.default_rng(2)
+    for _ in range(200):
+        n = int(rng.integers(2, 9))
+        g = rng.normal(rng.normal(0, 2), rng.uniform(0.1, 3), n)
+        p = mod.sign_flip_p(g)
+        assert 2 / 2**n - 1e-12 <= p <= 1
+        assert np.isclose(p, mod.sign_flip_p(-g))
+        assert np.isclose(p, mod.sign_flip_p(rng.permutation(g)))
+    assert np.isclose(mod.sign_flip_p(np.ones(5)), 0.0625)

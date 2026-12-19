@@ -83,8 +83,10 @@ W&B run finished.
 - `results/sscl/<dataset>/seed<S>/`: SSCL config, losses and embeddings.
 - `results/checkpoints/`: encoder checkpoints.
 - `results/significance.csv`: per-cell mean, std, paired gain, 95% interval,
-  p-value and Holm p-value (12 main-table accuracy cells). Written by
-  `analyze_significance.py`, which reads finished runs from W&B.
+  t-test p-value (`p_ttest`), exact sign-flip p-value (`p_signflip`), Holm p
+  over the 12 main-table accuracy cells (`p_holm`) and Holm p over all 52
+  endpoints (`p_holm_all`). Written by `analyze_significance.py`, which reads
+  finished runs from W&B. The 4 clustering cells have a gain and p-values too.
 - `results/<experiment>/<dataset>/seed<S>/`: downstream outputs.
 - W&B group `2026-12-15_multi-seed-rerun/<experiment>`, which keeps these
   runs out of the original experiments' notebooks.

@@ -5,10 +5,12 @@ probe cell, it reports the mean and sample std over seeds of the test
 accuracy and macro F1 of the baseline (Base.) and SSCL encoders, and the
 paired gain (SSCL minus Base., percentage points) with a 95% t interval and
 a paired t-test p-value. For K-Means, it reports the mean and std of the
-test ARI and NMI. The 12 accuracy comparisons of the main table (2 datasets
-x 2 probes x 3 label fractions) also get Holm-adjusted p-values. Per-seed
-test predictions are not logged, so there is no image-level bootstrap or
-McNemar test.
+test ARI and NMI, plus the paired gain and its tests for them. Each paired
+gain also gets an exact sign-flip p-value. Two Holm adjustments are written:
+``p_holm`` covers the 12 accuracy comparisons of the main table (2 datasets
+x 2 probes x 3 label fractions), and ``p_holm_all`` covers every endpoint
+(48 probe cells and 4 clustering cells). Per-seed test predictions are not
+logged, so there is no image-level bootstrap or McNemar test.
 """
 
 import argparse
@@ -133,7 +135,19 @@ def paired_gain(gains: np.ndarray) -> dict:
         "gain_sd": sd,
         "positive_seeds": int((gains > 0).sum()),
         "p_ttest": p,
+        "p_signflip": sign_flip_p(gains),
     }
+
+
+def sign_flip_p(gains: np.ndarray) -> float:
+    """Exact two-sided sign-flip p-value for the mean gain.
+
+    With n seeds its smallest value is 2 / 2**n, so 5 seeds give 0.0625.
+    """
+    n = len(gains)
+    bits = (np.arange(2**n)[:, None] >> np.arange(n)) & 1
+    null = np.abs(((2 * bits - 1) * gains).mean(axis=1))
+    return float(np.mean(null >= abs(gains.mean()) - 1e-12))
 
 
 def holm(p) -> np.ndarray:
@@ -199,11 +213,12 @@ def main() -> None:
     check_seeds(clusters, args.seeds, CLUSTER_SPEC["source"])
 
     rows = summarize(probes, PROBE_SPEC, "classification", 100.0, True)
-    rows += summarize(clusters, CLUSTER_SPEC, "clustering", 1.0, False)
+    rows += summarize(clusters, CLUSTER_SPEC, "clustering", 1.0, True)
     table = pd.DataFrame(rows).sort_values(
         ["kind", "dataset", "table", "probe", "label_fraction", "metric"],
         ascending=[True, True, True, True, False, True],
     )
+    table["p_holm_all"] = holm(table["p_ttest"].fillna(1))
     family = (table["table"] == "main") & (table["metric"] == "accuracy")
     table["p_holm"] = np.nan
     table.loc[family, "p_holm"] = holm(table.loc[family, "p_ttest"].fillna(1))
