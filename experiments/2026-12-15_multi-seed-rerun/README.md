@@ -84,8 +84,10 @@ W&B run finished.
 - `results/checkpoints/`: encoder checkpoints.
 - `results/significance.csv`: per-cell mean, std, paired gain, 95% interval,
   t-test p-value (`p_ttest`), exact sign-flip p-value (`p_signflip`), Holm p
-  over the 12 main-table accuracy cells (`p_holm`) and Holm p over all 52
-  endpoints (`p_holm_all`). Written by `analyze_significance.py`, which reads
+  over the 12 main-table accuracy cells (`p_holm`), Holm p over the 12
+  ablation accuracy cells (`p_holm_ablation`), Holm p over the 4
+  clustering cells (`p_holm_cluster`) and Holm p over all 52 endpoints
+  (`p_holm_all`). Written by `analyze_significance.py`, which reads
   finished runs from W&B. The 4 clustering cells have a gain and p-values too.
 - `results/<experiment>/<dataset>/seed<S>/`: downstream outputs.
 - W&B group `2026-12-15_multi-seed-rerun/<experiment>`, which keeps these

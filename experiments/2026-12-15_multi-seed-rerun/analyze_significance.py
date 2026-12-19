@@ -8,7 +8,10 @@ a paired t-test p-value. For K-Means, it reports the mean and std of the
 test ARI and NMI, plus the paired gain and its tests for them. Each paired
 gain also gets an exact sign-flip p-value. Two Holm adjustments are written:
 ``p_holm`` covers the 12 accuracy comparisons of the main table (2 datasets
-x 2 probes x 3 label fractions), and ``p_holm_all`` covers every endpoint
+x 2 probes x 3 label fractions), ``p_holm_ablation`` covers the 12 accuracy
+comparisons of the ablation probes (raw ``log-reg`` and Euclidean ``knn``),
+``p_holm_cluster`` covers the 4 clustering cells (2 datasets x ARI and NMI),
+and ``p_holm_all`` covers every endpoint
 (48 probe cells and 4 clustering cells). Per-seed test predictions are not
 logged, so there is no image-level bootstrap or McNemar test.
 """
@@ -222,6 +225,16 @@ def main() -> None:
     family = (table["table"] == "main") & (table["metric"] == "accuracy")
     table["p_holm"] = np.nan
     table.loc[family, "p_holm"] = holm(table.loc[family, "p_ttest"].fillna(1))
+    ablation = (table["table"] == "ablation") & (table["metric"] == "accuracy")
+    table["p_holm_ablation"] = np.nan
+    table.loc[ablation, "p_holm_ablation"] = holm(
+        table.loc[ablation, "p_ttest"].fillna(1)
+    )
+    clustering = table["kind"] == "clustering"
+    table["p_holm_cluster"] = np.nan
+    table.loc[clustering, "p_holm_cluster"] = holm(
+        table.loc[clustering, "p_ttest"].fillna(1)
+    )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     table.to_csv(args.output, index=False, float_format="%.6g")
     print(f"Wrote {len(table)} rows to {args.output}")
