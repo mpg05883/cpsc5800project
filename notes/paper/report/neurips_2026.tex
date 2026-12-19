@@ -138,17 +138,17 @@
 % 1. Introduction: Many applications require us to adapt a general-purpose model to a specialized domain. 
 % 2. Problem: Specialized domains often have a lot of unlabeled data. Labeling this data requires domain experts, which takes time and money. 
 
-When adapting general-purpose models for image classification in specialized domains, a standard approach is to start with a large, pretrained image model and fine-tune it on the target domain using images with gold (human-annotated) labels. However, specialized domains, like satellite and medical imaging, often lack gold labels. Furthermore, labeling images via human annotation requires domain experts, which costs substantial time and money. Because of this, the lack of gold-labeled images can often be a bottleneck when adapting general-purpose image models to specialized domains.
+When adapting general-purpose models for image classification in specialized domains, a standard approach is to start with a large, pre-trained image model and fine-tune it on the target domain using images with gold (human-annotated) labels. However, specialized domains, like satellite and medical imaging, often lack gold labels. Furthermore, labeling images via human annotation requires domain experts, which costs substantial time and money. Because of this, the lack of gold-labeled images can often be a bottleneck when adapting general-purpose image models to specialized domains.
 
 % 3. Novel insight: instead of using human-annotated labels (gold labels), what if we use machine-generated labels (silver labels)? 
 % 4. Motivation: to start with unlabeled data and generate silver labels, we use self-supervised contrastive learning (SSCL). 
-Instead of relying on gold labels, we argue for using silver (machine-generated) labels to provide supervision when gold labels are scarce or unavailable. This motivates our use of self-supervised contrastive learning (SSCL) to facilitate representation learning for adapting general-purpose image models to specialized domains. In image classification, SSCL constructs supervision signals from augmented views of images to encourage an encoder to learn representations that are invariant to these transformations without requiring class annotations. We hypothesize that adapting a pretrained encoder through SSCL allows it to capture domain-specific visual features, and therefore produce representations to distinguish categories and improve downstream classification performance with limited labeled data.
+Instead of relying on gold labels, we argue for using silver (machine-generated) labels to provide supervision when gold labels are scarce or unavailable. This motivates our use of self-supervised contrastive learning (SSCL) to facilitate representation learning for adapting general-purpose image models to specialized domains. In image classification, SSCL constructs supervision signals from augmented views of images to encourage an encoder to learn representations that are invariant to these transformations without requiring class annotations. We hypothesize that adapting a pre-trained encoder through SSCL allows it to capture domain-specific visual features, and therefore produce representations to distinguish categories and improve downstream classification performance with limited labeled data.
 
 % 5. RQ: does fine-tuning a pre-trained model with SSCL improve performance? 
-We therefore ask: \emph{does fine-tuning a general purpose pretrained model with SSCL improve
+We therefore ask: \emph{does fine-tuning a general purpose pre-trained model with SSCL improve
 its performance on image classification in a specialized domain?} Formally, our null $H_0$ and alternative $H_1$ hypotheses are :
 \begin{itemize}
-  \item $H_0$: Fine-tuning a pretrained encoder with SSCL does not outperform
+  \item $H_0$: Fine-tuning a pre-trained encoder with SSCL does not outperform
         the same encoder without fine-tuning.
   \item $H_1$: Fine-tuning with SSCL produces a statistically significant
         improvement in performance.
@@ -166,8 +166,8 @@ scarcity) and list the contributions of this work.}
 \todo{SimCLR \cite{chen2020simpleframeworkcontrastivelearning}, and other
 contrastive methods (e.g., MoCo, BYOL).}
 
-\paragraph{Domain adaptation of pretrained encoders.}
-\todo{Fine-tuning ImageNet-pretrained models \cite{he2015deepresiduallearningimage}
+\paragraph{Domain adaptation of pre-trained encoders.}
+\todo{Fine-tuning ImageNet pre-trained models \cite{he2015deepresiduallearningimage}
 on specialized domains such as satellite and medical imaging.}
 
 \section{Methodology}
@@ -184,10 +184,10 @@ A \textit{negative pair} consists of two random augmentations of different image
 SSCL is typically used with encoder models, which map images to latent representations. Both augmented images are passed through the same encoder. During training, a small projection head in the form of a multi-layer perceptron (MLP) is often attached to the encoder, and a contrastive objective is applied to the MLP projection head's outputs to learn this shared latent space. The contrastive objective measures how similar two embeddings are in latent space  via metrics like cosine similarity or Euclidean distance. Loss is low when positive pairs are more similar in latent space to each other than to negative pairs, so optimizing the contrastive objective encourages the encoder to move positive pairs close together and negative pairs far apart. Because the contrastive objective only depends on positive and negative pairs, it does not  require gold labels. After training, the MLP projection head is discarded, the encoder's weights are frozen, and the encoder's embeddings are used for downstream tasks.
 
 \subsection{Approach Overview}
-Our methodology uses SSCL to facilitate representation learning in the target domain when fine-tuning a pretrained image encoder, freezes its weights, and then uses a linear probe on the frozen encoder's embeddings to perform image classification.
+Our methodology uses SSCL to facilitate representation learning in the target domain when fine-tuning a pre-trained image encoder, freezes its weights, and then uses a linear probe on the frozen encoder's embeddings to perform image classification.
 
 \subsubsection{Fine-tuning}
-We start with ResNet-50 \cite{he2015deepresiduallearningimage} as our image encoder, which was pretrained with supervision on ImageNet and contains 25.5M parameters, and fine-tune it with SSCL on our dataset's training images without using any gold labels. Each image is augmented twice to produce a positive pair by randomly applying augmentations like cropping, color jittering, and Gaussian blurring. Our fine-tuning objective is \textit{NT-Xent (normalized temperature-scaled cross entropy) loss} \cite{chen2020simpleframeworkcontrastivelearning}. Given a batch of $N$ images,
+We start with ResNet-50 \cite{he2015deepresiduallearningimage} as our image encoder, which was pre-trained with supervision on ImageNet and contains 25.5M parameters, and fine-tune it with SSCL on our dataset's training images without using any gold labels. Each image is augmented twice to produce a positive pair by randomly applying augmentations like cropping, color jittering, and Gaussian blurring. Our fine-tuning objective is \textit{NT-Xent (normalized temperature-scaled cross entropy) loss} \cite{chen2020simpleframeworkcontrastivelearning}. Given a batch of $N$ images,
 we create two augmented views of each image, yielding $2N$ views total. Let $\mathbf{z}_i, \mathbf{z}_j \in \mathbb{R}^d$ be the latent representations for views $i$ and $j$ respectively, and let
 $\mathrm{sim}(\mathbf{u}, \mathbf{v}) = \frac{\mathbf{u}^\top \mathbf{v}}{\lVert  \mathbf{u} \rVert \, \lVert \mathbf{v} \rVert}$ be cosine similarity between two vectors $\mathbf{u}, \mathbf{v} \in \mathbb{R}^d$. For a positive pair $(i, j)$, the NT-Xent loss is defined as 
 
@@ -203,7 +203,7 @@ when $k \neq i$. The numerator $\exp\! \left( \mathrm{sim}(z_i, z_j) / \tau \rig
 % \jen{Do we produce negative pairs?}
 
 \subsubsection{Inference}
-After fine-tuning ResNet-50, we discard the MLP projection head and freeze the encoder's weights. Then, we train a linear probe in the form of a logistic regression classifier with $\mathcal{L}_2$-regularization that uses image embeddings produced by the frozen encoder as features and the image's gold labels as targets. It should be noted that only the linear probe uses gold labels — the pretrained encoder does not use gold labels when it is fine-tuned with SSCL. We then evaluate the linear probe on the test split, and it's accuracy to evaluate the quality of the embeddings during fine-tuning. We will also train a linear probe on the embeddings of an encoder that has not been fine-tuned, and use its performance on the test split as a baseline for the linear probe that is trained on the embeddings from the fine-tuned encoder to see how much SSCL improves the quality of the encoder's embeddings .
+After fine-tuning ResNet-50, we discard the MLP projection head and freeze the encoder's weights. Then, we train a linear probe in the form of a logistic regression classifier with $\mathcal{L}_2$-regularization that uses image embeddings produced by the frozen encoder as features and the image's gold labels as targets. It should be noted that only the linear probe uses gold labels — the pre-trained encoder does not use gold labels when it is fine-tuned with SSCL. We then evaluate the linear probe on the test split, and it's accuracy to evaluate the quality of the embeddings during fine-tuning. We will also train a linear probe on the embeddings of an encoder that has not been fine-tuned, and use its performance on the test split as a baseline for the linear probe that is trained on the embeddings from the fine-tuned encoder to see how much SSCL improves the quality of the encoder's embeddings .
 
 \subsubsection{Potential Challenges}
 
@@ -213,9 +213,9 @@ One challenge we may face is finding the right choice of augmentations to apply 
 \section{Data}
 
 \subsection{Dataset Description}
-We use two publicly available image datasets from distinct specialized domains to investigate whether SSCL can improve the domain-specific representations of pretrained image encoders.
+We use two publicly available image datasets from distinct specialized domains to investigate whether SSCL can improve the domain-specific representations of pre-trained image encoders.
 
-\textbf{EuroSAT RGB.} EuroSAT \cite{helber2019eurosat} is a satellite image dataset from Sentinel-2 imagery. It contains $27,000$ RGB images with a spatial resolution of $64\times64$ pixels. It covers $10$ land-use and land-cover categories, including forests, residential areas, industrial areas, and agricultural land. We select EuroSAT because satellite imagery differs substantially from the natural images typically used for ImageNet pretraining, which makes it suitable for evaluating self-supervised domain adaptation.
+\textbf{EuroSAT RGB.} EuroSAT \cite{helber2019eurosat} is a satellite image dataset from Sentinel-2 imagery. It contains $27,000$ RGB images with a spatial resolution of $64\times64$ pixels. It covers $10$ land-use and land-cover categories, including forests, residential areas, industrial areas, and agricultural land. We select EuroSAT because satellite imagery differs substantially from the natural images typically used for ImageNet pre-training, which makes it suitable for evaluating self-supervised domain adaptation.
 
 \textbf{MedMNIST.} MedMIST \cite{yang2023medmnist} is a collection of biomedical image datasets. It has $107,180$ RGB histopathology images from colorectal tissue, classified into $9$ tissue categories. We use $64\times64$ image resolution to maintain a consistent input resolution across both datasets. This dataset provides a second specialized domain with different visual characteristics. It allows us to analyze whether SSCL-based domain adaptation generalizes beyond satellite imagery.
 
@@ -257,7 +257,7 @@ The datasets represent two distinct forms of domain shift relative to ImageNet: 
 
 \subsection{Data Preprocessing}
 
-To extract features, we resize each image to 232 pixels on its shorter edge, center-crop it to $224\times224$, and normalize it with the ImageNet mean and standard deviation. For SSCL, we augment each image twice with a random resized crop to $224\times224$ (scale in $[0.08, 1.0]$, aspect ratio in $[3/4, 4/3]$), color jitter (brightness, contrast, and saturation 0.4; hue 0.1; applied with probability 0.8), and Gaussian blur (kernel size 23, $\sigma\in[0.1, 2.0]$, applied with probability 0.5), followed by the same normalization. Each dataset's splits and labeled subset were generated using a fixed random seed. Figure~\ref{fig:preprocessing} shows an example of transformed images for both datasets, along with the two SSCL views.
+We resize each image to 232 pixels on its shorter edge, center-crop it to $224\times224$, and normalize it with the ImageNet mean and standard deviation. For SSCL, we augment each image twice with a random resized crop to $224\times224$ using a scale in $[0.08, 1.0]$ and an aspect ratio in $[3/4, 4/3]$, color jitter with brightness, contrast, and saturation factors of 0.4 and a hue factor of 0.1 applied with probability 0.8, and Gaussian blur with a kernel size of 23 and $\sigma\in[0.1, 2.0]$ applied with probability 0.5, followed by normalizing each image with the ImageNet mean and standard deviation. Each dataset's splits and labeled subsets were generated using a fixed random seed. Figure~\ref{fig:preprocessing} shows an example of transformed images for both datasets, along with the two SSCL views.
 
 \begin{figure}[H]
   \centering
@@ -300,24 +300,24 @@ where $d_{\mathrm{emb}}=128$ is the output dimension of the projection head, $\m
 
 \subsection{Downstream Probes}
 
-We use two probes: a logistic regression probe (\texttt{log-reg}) and a $K$-NN probe (\texttt{knn})\footnote{\label{fn:sklearn}We used scikit-learn's implementations for both probes and for $K$-Means \cite{scikit-learn}.}. The \texttt{log-reg} probe is a multinomial logistic regression classifier with $\mathcal{L}_2$-regularization, fit with L-BFGS for at most 1,000 iterations. We search the inverse regularization strength $C$ over seven values in $\{10^{-3},\dots,10^{3}\}$. The \texttt{knn} probe uses brute-force search with cosine distance and uniform voting, and we search $K\in\{1,3,5,7,11,15,31\}$. For both probes, we select $C$ or $K$ separately for each encoder and label fraction by validation top-1 accuracy, breaking ties toward smaller values, and only read the test split after tuning the hyperparameters. Both probes using embeddings computed from the fine-tuned encoders on the same labeled subsets of each dataset. 
+We use two probes: a logistic regression probe (\texttt{log-reg}) and a $K$-NN probe (\texttt{knn})\footnote{\label{fn:sklearn}We used scikit-learn's implementations for both probes, $K$-Means, and t-SNE \cite{scikit-learn}, and the \texttt{umap-learn} library for UMAP.}. The \texttt{log-reg} probe is a multinomial logistic regression classifier with $\mathcal{L}_2$-regularization, fit with L-BFGS for at most 1,000 iterations. We search the inverse regularization strength $C$ over seven values in $\{10^{-3},\dots,10^{3}\}$. The \texttt{knn} probe uses brute-force search with cosine distance and uniform voting, and we search $K\in\{1,3,5,7,11,15,31\}$. For both probes, we select $C$ or $K$ separately for each encoder and label fraction by validation top-1 accuracy, breaking ties toward smaller values, and only read the test split after tuning the hyperparameters. Both probes using embeddings computed from the fine-tuned encoders on the same labeled subsets of each dataset. 
 
 \subsection{Representation Analysis}
-For representation analysis, we use three clustering algorithms: $K$-Means, UMAP, and t-SNE. We fit $K$-Means\textsuperscript{\ref{fn:sklearn}} with k-means++ initialization, 10 restarts, and at most 300 iterations, with $K$ set to the number of classes. UMAP uses 15 neighbors and a minimum distance of 0.1, and t-SNE uses a perplexity of 30 with PCA initialization. We fit both projections on the same random sample of 2,000 validation images.
+For representation analysis, we use three clustering algorithms: $K$-Means, UMAP, and t-SNE. We fit $K$-Means\textsuperscript{\ref{fn:sklearn}} with k-means++ initialization, 10 restarts, and at most 300 iterations, with $K$ set to the number of classes. UMAP uses 15 neighbors and a minimum distance of 0.1, and t-SNE uses a perplexity of 30 with PCA initialization. We fit the UMAP and t-SNE projections on the same random sample of 2,000 validation images.
 
 \section{Results}
 
 \subsection{Evaluation Criteria}
 
 \paragraph{Evaluation Protocol.}
-We primarily evaluate whether SSCL improves the downstream classification performance and representation quality. We compare the original pretrained encoder and the SSCL-tuned encoder using two methods: linear probing and $K$-nearest neighbors ($K$-NN). For linear probing, we freeze each encoder and train a logistic-regression classifier on its embeddings. For $K$-NN, we classify images using cosine similarity to labeled training embeddings. 
+We primarily evaluate whether SSCL improves the downstream classification performance and representation quality. We compare the original pre-trained encoder and the SSCL-tuned encoder using two methods: linear probing and $K$-nearest neighbors ($K$-NN). For linear probing, we freeze each encoder and train a logistic-regression classifier on its embeddings. For $K$-NN, we classify images using cosine similarity to labeled training embeddings. 
 
 We evaluate both under $1\%$, $10\%$, and $100\%$ labeled-data conditions. We use class-stratified labeled subsets and ensure that the original and tuned encoders receive identical labeled examples within each experimental seed. We use full training set for SSCL without labels.
 
 
-For fair comparison, we use the same pretrained backbone, image preprocessing, downstream evaluation protocol, labeled subsets, and hyperparameters across conditions. Hyperparameters and model checkpoints will be selected using validation data only, and the held-out test set will be reserved for final evaluation.
+For fair comparison, we use the same pre-trained backbone, image preprocessing, downstream evaluation protocol, labeled subsets, and hyperparameters across conditions. Hyperparameters and model checkpoints will be selected using validation data only, and the held-out test set will be reserved for final evaluation.
 
-In addition, we compare the latent representation space of both the original pretrained encoder and the SSCL-fined encoder to qualitatively assess whether contrastive adaptation produces more semantically meaningful representations. We examine whether images belonging to the same class form more compact and distinguishable clusters. We further quantify the alignment between the learned clusters and ground-truth classes using $K$-Means clustering.
+In addition, we compare the latent representation space of both the original pre-trained encoder and the SSCL-fined encoder to qualitatively assess whether contrastive adaptation produces more semantically meaningful representations. We examine whether images belonging to the same class form more compact and distinguishable clusters. We further quantify the alignment between the learned clusters and ground-truth classes using $K$-Means clustering.
 
 
 \paragraph{Evaluation Metrics.}
@@ -443,7 +443,7 @@ PathMNIST & \texttt{log-reg} (standardized) & 89.09 & \textbf{90.46} & 90.26 & \
 
 \paragraph{Feature standardization and distance metric do not change which encoder wins.} Table~\ref{tab:ablation} replaces the default probes in Table~\ref{tab:main} with two variants. The first standardizes the features with statistics from the labeled subset before fitting \texttt{log-reg}. The second uses Euclidean instead of cosine distance for \texttt{knn}. SSCL beats the baseline in every row.
 
-\todo{Ablations on augmentations, pretrained encoders, training duration, and loss functions. Update once the multi-seed experiment finishes.}
+\todo{Ablations on augmentations, pre-trained encoders, training duration, and loss functions. Update once the multi-seed experiment finishes.}
 
 \section{Discussion}
 

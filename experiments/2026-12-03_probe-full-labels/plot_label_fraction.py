@@ -24,7 +24,7 @@ PROBES = {
     "logreg-raw": ("Logistic regression", "tab:blue"),
     "knn-cosine": ("KNN", "tab:orange"),
 }
-ENCODERS = {"sscl": ("SSCL", "-"), "baseline": ("Base.", "--")}
+ENCODERS = {"sscl": ("SSCL", "-"), "baseline": ("Base.", (0, (2, 1.2)))}
 DATASETS = {"eurosat": "EuroSAT RGB", "pathmnist": "PathMNIST"}
 
 
