@@ -8,8 +8,8 @@ whether contrastive adaptation learns transferable features or only
 domain-specific ones. The hypothesis and success criteria are in
 [the writeup](../../notes/writeups/cross-domain-transfer.md).
 
-Status: scaffolded. Nothing has run. The extraction script is not tested on
-real data or checkpoints yet.
+Status: finished. Slurm job 37775098 ran all 10 items with W&B tracking on
+(10 finished runs in the W&B group below). See [Results](#results).
 
 ## Setup
 
@@ -25,8 +25,10 @@ checkpoints of seeds 42-46 from
    probe script reads it unchanged. The baseline columns reproduce the
    existing baseline embeddings of the target.
 2. [`2026-12-03_probe-full-labels/run.py`](../2026-12-03_probe-full-labels/README.md)
-   fits the probes `logreg-raw` and `knn-cosine` (the main-table probes) at
-   1%, 10% and 100% labels, with `--label-seed S` and `--evaluate-test`.
+   fits the probes `logreg-raw` and `knn-cosine` at 1%, 10% and 100% labels
+   (`knn-cosine` is the main-table `knn` probe. `logreg-raw` is the
+   ablation `log-reg` without feature standardization, not the main-table
+   `log-reg`), with `--label-seed S` and `--evaluate-test`.
 
 | Direction | Encoder adapted on | Probed on |
 |---|---|---|
@@ -108,7 +110,57 @@ with these numbers and shrink the limits if they are loose.
 
 ## Results
 
-Not run yet. A results notebook comes after the first finished run.
+Source: the 10 finished W&B runs of the group above. The in-domain SSCL
+and frozen results come from the earlier experiments. Reproduce the table
+with:
+
+```bash
+uv run python experiments/2026-12-19_cross-domain-transfer/analyze_transfer.py
+```
+
+The script writes `records.csv` and `summary.csv` to `results/analysis/`.
+Test accuracy in %, mean over seeds 42-46. "Transfer" is the encoder
+adapted on the other dataset. "Gain" is Transfer minus Frozen, paired by
+seed. Holm p is a two-sided paired t-test adjusted over these 12
+comparisons. `log-reg` here is `logreg-raw`.
+
+| Target | Probe | Labels | Frozen | Transfer | In-domain SSCL | Gain | Holm p |
+|---|---|---|---|---|---|---|---|
+| EuroSAT | `log-reg` | 1% | 87.47 | 79.39 | 91.69 | -8.07 | 0.001 |
+| EuroSAT | `log-reg` | 10% | 94.03 | 89.84 | 95.79 | -4.19 | <0.001 |
+| EuroSAT | `log-reg` | 100% | 96.41 | 93.94 | 97.69 | -2.47 | 0.010 |
+| EuroSAT | `knn` | 1% | 79.51 | 69.90 | 88.59 | -9.61 | 0.007 |
+| EuroSAT | `knn` | 10% | 88.39 | 81.37 | 94.10 | -7.02 | 0.001 |
+| EuroSAT | `knn` | 100% | 93.11 | 88.09 | 96.38 | -5.02 | 0.010 |
+| PathMNIST | `log-reg` | 1% | 88.04 | 83.63 | 89.87 | -4.41 | 0.111 |
+| PathMNIST | `log-reg` | 10% | 90.20 | 89.31 | 91.35 | -0.89 | 0.235 |
+| PathMNIST | `log-reg` | 100% | 90.74 | 91.32 | 91.59 | +0.58 | 0.111 |
+| PathMNIST | `knn` | 1% | 81.11 | 71.64 | 87.37 | -9.47 | 0.006 |
+| PathMNIST | `knn` | 10% | 85.52 | 78.45 | 88.68 | -7.07 | 0.003 |
+| PathMNIST | `knn` | 100% | 87.94 | 81.47 | 89.87 | -6.47 | 0.001 |
+
+Observations:
+
+- Transfer is below the frozen ImageNet baseline in 11 of 12 settings. The
+  loss is negative in all 5 seeds in 10 of them.
+- 9 of 12 losses are significant after Holm correction: all 6 EuroSAT
+  settings and the 3 PathMNIST `knn` settings. The 3 PathMNIST `log-reg`
+  settings are not significant.
+- The only positive gain is PathMNIST `log-reg` at 100% labels (+0.58,
+  5 of 5 seeds, Holm p 0.111). It is not significant.
+- With 5 seeds a sign-flip test cannot go below two-sided p 0.0625, so the
+  consistent signs are not significance on their own.
+- `knn` loses more than `log-reg`. The loss shrinks as labels increase.
+- In-domain SSCL is above Transfer in every setting (0.27 to 18.69 points).
+- The Frozen baseline here matches the baseline of the earlier
+  in-domain runs within 0.4 points. The cause of the gap is unchecked.
+
+Why transfer is worse is not tested. Hypotheses: SSCL on one domain
+specializes the whole encoder and overwrites ImageNet features, the
+learned augmentation invariances do not fit the other domain, and the
+embedding geometry is distorted, which hurts `knn` most. Possible tests:
+sweep the adaptation epochs, use a lower learning rate or freeze early
+layers.
 
 ## Resubmitting after a timeout or crash
 
