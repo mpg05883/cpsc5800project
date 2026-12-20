@@ -127,6 +127,15 @@ mkdir -p experiments/2026-12-19_ablations/logs
 REAL=1 sbatch cli/2026-12-19_ablations/ablations.sh
 ```
 
+Run another seed (one seed per job, because two seeds exceed the 6 h
+limit). `sbatch` passes `SEED` to the job. Results go to
+`results/seed<SEED>/`, and the W&B runs record the seed in their config:
+
+```bash
+mkdir -p experiments/2026-12-19_ablations/logs
+SEED=43 REAL=1 sbatch cli/2026-12-19_ablations/ablations.sh
+```
+
 Slurm opens the log files before the script runs, so the `mkdir` must come
 first. A rerun also moves stale checkpoints of a failed variant aside.
 
@@ -136,7 +145,7 @@ writes the done marker through `get_done_file`.
 
 ## Outputs
 
-- `results/sscl/<variant>/`: SSCL config, losses, embeddings.
+- `results/sscl/<variant>/` (seeds other than 42: `results/seed<SEED>/sscl/<variant>/`): SSCL config, losses, embeddings.
 - `results/probes/<variant>/`: selected probes, validation trials, summary.
 - `results/checkpoints/`: encoder checkpoints, 2 per variant.
 - `logs/ablations-<job id>.out`, `.err`, and `-gpu0.log`, `-gpu1.log`.

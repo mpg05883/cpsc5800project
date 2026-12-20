@@ -4,8 +4,11 @@
 # per user). Worker 0 uses GPU 0 and worker 1 uses GPU 1. Each worker runs
 # its variants one after another. For each variant a worker trains SSCL
 # and then fits the main-table probes on the new embeddings. All runs use
-# seed 42 and split seed 42, so the unchanged config is the existing seed 42
-# run of 2026-11-25_resnet50-sscl.
+# training seed SEED (default 42), label seed SEED and split seed 42. For
+# seed 42 the unchanged config is the existing seed 42 run of
+# 2026-11-25_resnet50-sscl. For seeds 43-46 it is the multi-seed rerun.
+# One job runs one seed, so two seeds do not fit in the 6 h limit. Other
+# seeds write to results/seed<SEED>/. Seed 42 keeps results/.
 #
 # Time limit, from W&B (EuroSAT, 20 epochs; see the experiment README):
 #   SSCL 3,279 s per 20 epochs (mean of seeds 43-46), so 164 s per epoch.
@@ -19,6 +22,7 @@
 # Print the commands without running them:
 #   DRY_RUN=1 bash cli/2026-12-19_ablations/ablations.sh
 # Submit with online W&B tracking (needs approval): REAL=1 sbatch <this file>
+# Another seed: SEED=43 REAL=1 sbatch <this file>   (sbatch exports the env)
 # Dev run: trains each variant for 1 epoch on 64 images, skips the probes,
 # never logs to W&B and writes to results-dev/. It takes minutes:
 #   DEV=1 sbatch --time=00:30:00 <this file>
@@ -41,7 +45,11 @@ experiment="2026-12-19_ablations"
 sscl_experiment="2026-11-25_resnet50-sscl"
 probe_experiment="2026-12-03_probe-full-labels"
 dataset="eurosat"
-seed=42
+seed="${SEED:-42}"
+if [[ ! "$seed" =~ ^[0-9]+$ ]]; then
+    echo "SEED must be a non-negative integer, got: ${seed}" >&2
+    exit 1
+fi
 loader_workers=6
 
 # Variant name -> extra SSCL flags. The unchanged config is not rerun.
@@ -63,6 +71,9 @@ worker_variants=(
 
 data_root="${DATA_ROOT:-$PWD/data}"
 results="experiments/${experiment}/results"
+if [[ "$seed" != 42 ]]; then
+    results="${results}/seed${seed}"
+fi
 real=()
 dev_flags=()
 if [[ "${DEV:-0}" == 1 ]]; then
