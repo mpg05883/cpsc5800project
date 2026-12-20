@@ -406,14 +406,12 @@ PathMNIST & ARI & \textbf{41.48$\pm$2.22} & 30.92$\pm$6.09 & \textbf{53.32$\pm$4
 
 \subsection{Ablations}
 
-\paragraph{Results do not depend on feature standardization.} The top row of Figure~\ref{fig:probe_ablation} plots the test accuracy of \texttt{log-reg} on raw features instead of features standardized with statistics from the labeled subset. SSCL outperforms the baseline in every panel, and the gains follow similar trends to the default probes in Table~\ref{tab:main}. For \texttt{log-reg} on raw features, the gain falls from $4.24\pm1.09$ to $1.79\pm0.47$ to $1.21\pm0.14$ accuracy points on EuroSAT RGB and from $1.82\pm1.67$ to $1.16\pm0.89$ to $0.86\pm0.75$ accuracy points on PathMNIST. Standardization changes \texttt{log-reg} accuracy by at most 1.47 points. This shows that the benefit of SSCL does not depend on how we scale the features. We believe this is because SSCL changes how the embeddings are organized, not only their scale.
-
-\paragraph{Results are robust to \texttt{knn} distance metric.} The bottom row of Figure~\ref{fig:probe_ablation} plots the test accuracy of \texttt{knn} with Euclidean instead of cosine distance. SSCL again outperforms the baseline in every panel. For \texttt{knn} with Euclidean distance, the gain falls from $8.78\pm1.44$ to $6.03\pm0.32$ to $2.97\pm0.22$ accuracy points on EuroSAT RGB and from $4.57\pm1.52$ to $2.58\pm1.58$ to $1.48\pm1.14$ accuracy points on PathMNIST. Cosine distance beats Euclidean distance in 12 of 12 cases by up to 2.61 points. This illustrates that the benefit of SSCL does not depend on how we measure distance, and that cosine distance is a reasonable default. Similar to the feature standardization ablation, we suspect this is because SSCL changes how the embeddings are organized, not just their scale, and cosine distance ignores differences in embedding length.
+\paragraph{Results do not depend on feature standardization.} Figure~\ref{fig:probe_ablation} plots the test accuracy of \texttt{log-reg} on raw features instead of features standardized with statistics from the labeled subset. SSCL outperforms the baseline in every panel, and the gains follow similar trends to the default probes in Table~\ref{tab:main}. For \texttt{log-reg} on raw features, the gain falls from $4.24\pm1.09$ to $1.79\pm0.47$ to $1.21\pm0.14$ accuracy points on EuroSAT RGB and from $1.82\pm1.67$ to $1.16\pm0.89$ to $0.86\pm0.75$ accuracy points on PathMNIST. Standardization changes \texttt{log-reg} accuracy by at most 1.47 points. This shows that the benefit of SSCL does not depend on how we scale the features. We believe this is because SSCL changes how the embeddings are organized, not only their scale.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\linewidth]{figures/probe_ablation.pdf}
-  \caption{Mean test accuracy over five seeds against the fraction of labeled training data for EuroSAT RGB (left) and PathMNIST (right), for \texttt{log-reg} on raw vs.\ standardized features (top) and \texttt{knn} with Euclidean vs.\ cosine distance (bottom). Bands show one standard deviation.}
+  \caption{Mean test accuracy over five seeds against the fraction of labeled training data for EuroSAT RGB (left) and PathMNIST (right), for \texttt{log-reg} on raw vs.\ standardized features. Bands show one standard deviation.}
   \label{fig:probe_ablation}
 \end{figure}
 
@@ -429,7 +427,7 @@ PathMNIST & ARI & \textbf{41.48$\pm$2.22} & 30.92$\pm$6.09 & \textbf{53.32$\pm$4
 
 \begin{table}[H]
 \centering
-\caption{Gain in test accuracy (SSCL minus baseline encoder, accuracy points) on EuroSAT RGB when we change one factor of the SSCL configuration at a time, at 1\%, 10\%, and 100\% labeled training data. Both probes use unstandardized features, and \texttt{knn} uses cosine distance.}
+\caption{Gain in test accuracy (SSCL minus baseline encoder, accuracy points) on EuroSAT RGB when we change one factor of the SSCL configuration at a time, at 1\%, 10\%, and 100\% labeled training data. Both probes use unstandardized features, and \texttt{knn} uses cosine distance, except in the Euclidean distance row (\texttt{knn} only).}
 \label{tab:sscl_ablation}
 \footnotesize
 \setlength{\tabcolsep}{2pt}
@@ -440,6 +438,7 @@ PathMNIST & ARI & \textbf{41.48$\pm$2.22} & 30.92$\pm$6.09 & \textbf{53.32$\pm$4
 Variant & 1\% & 10\% & 100\% & 1\% & 10\% & 100\% \\
 \midrule
 Default (main) & 7.85 & 5.04 & 3.15 & 3.04 & 1.67 & 1.26 \\
+Euclidean distance & 7.67 & 5.93 & 2.78 & -- & -- & -- \\
 \midrule
 Crop only & $-$8.63 & $-$1.96 & $-$0.37 & $-$8.07 & $-$2.30 & $-$0.63 \\
 No color jitter & $-$6.85 & $-$0.96 & 0.44 & $-$5.15 & $-$2.04 & 0.11 \\
@@ -457,6 +456,9 @@ $\tau=0.5$ & 10.70 & 6.70 & 3.70 & 4.33 & 2.59 & 1.52 \\
 \end{table}
 
 % TODO: PLACEHOLDER: Table~\ref{tab:sscl_ablation} is seed 42 only. Replace with mean $\pm$ std over five seeds once seeds 43--46 finish.
+
+% PLACEHOLDER (seed 42 EuroSAT RGB, knn gain 1/10/100%): Euclidean 7.67/5.93/2.78 vs cosine 7.85/5.04/3.15.
+\paragraph{Results are robust to \texttt{knn} distance metric.} The Euclidean distance row of Table~\ref{tab:sscl_ablation} reports the gain for \texttt{knn} with Euclidean instead of cosine distance. On EuroSAT RGB, the gain is $7.67$, $5.93$ and $2.78$ accuracy points at 1\%, 10\% and 100\% labels, close to the $7.85$, $5.04$ and $3.15$ points for cosine distance. Over five seeds, cosine distance gives higher mean test accuracy than Euclidean distance in 12 of 12 cases on both datasets, by up to 2.61 points. This illustrates that the benefit of SSCL does not depend on how we measure distance, and that cosine distance is a reasonable default. We suspect this is because SSCL changes how the embeddings are organized, not just their scale, and cosine distance ignores differences in embedding length.
 
 \subsection{Statistical Analysis}
 \begin{table}[H]
@@ -492,7 +494,7 @@ PathMNIST & \texttt{log-reg} & 1\% & +2.92 [0.54, 5.31] & 0.051 \\
 
 \paragraph{After correction, only the EuroSAT RGB NMI gain is significant.} We apply the same paired $t$-test to the $K$-Means test ARI and NMI of Table~\ref{tab:clustering}, with Holm's correction over these four comparisons (Table~\ref{tab:full_gains} in Appendix~\ref{app:full_results} lists all gains and Holm $p$-values). On EuroSAT RGB, SSCL raises NMI by $6.53\pm1.14$ points in all five seeds (Holm $p<0.001$), but its change in ARI is not significant after Holm correction (Holm $p = 0.49$) and is positive in only 3 of 5 seeds. On PathMNIST, SSCL lowers ARI by $15.73\pm9.94$ points with a lower ARI in all five seeds, but has a Holm $p$ of 0.072. Additionally, its change in NMI is not significant either (Holm $p = 0.29$). This illustrates that the SSCL effect on cluster agreement depends on the dataset and the metric, unlike its effect on probe accuracy. We suspect this is because the PathMNIST classes split into several groups after SSCL (Figure~\ref{fig:umap}), which lowers ARI more than NMI, and because the ARI of the SSCL encoder varies more across seeds than that of the baseline.
 
-\paragraph{We reject $H_0$ for downstream classification in 10 of 12 main-table comparisons.} Table~\ref{tab:significance} supports $H_1$ for every EuroSAT RGB cell, for \texttt{knn} on PathMNIST, and for \texttt{log-reg} on PathMNIST at 10\% labels. In each of these ten cells, the SSCL gain is positive in all five seeds, the 95\% interval excludes zero, and the Holm $p$ is below 0.05, so an SSCL gain this consistent is unlikely under $H_0$. The two other cells, \texttt{log-reg} on PathMNIST at 1\% and 100\% labels, also have positive gains in all five seeds and intervals that exclude zero, but their Holm $p$ is 0.051, so we do not reject $H_0$ there. The ablation probes lead to a similar conclusion. After Holm correction over these 12 comparisons, 7 of the 12 gains in Figure~\ref{fig:probe_ablation} are significant at 0.05: all six EuroSAT RGB gains and \texttt{knn} with Euclidean distance on PathMNIST at 1\% labels. The other five gains, all on PathMNIST, have a Holm $p$ of 0.107 to 0.170. We therefore reject $H_0$ for downstream classification on EuroSAT RGB for both probes, and on PathMNIST for \texttt{knn} and, at 10\% labels, for \texttt{log-reg}.
+\paragraph{We reject $H_0$ for downstream classification in 10 of 12 main-table comparisons.} Table~\ref{tab:significance} supports $H_1$ for every EuroSAT RGB cell, for \texttt{knn} on PathMNIST, and for \texttt{log-reg} on PathMNIST at 10\% labels. In each of these ten cells, the SSCL gain is positive in all five seeds, the 95\% interval excludes zero, and the Holm $p$ is below 0.05, so an SSCL gain this consistent is unlikely under $H_0$. The two other cells, \texttt{log-reg} on PathMNIST at 1\% and 100\% labels, also have positive gains in all five seeds and intervals that exclude zero, but their Holm $p$ is 0.051, so we do not reject $H_0$ there. The ablation probes lead to a similar conclusion. After Holm correction over these 12 comparisons, 7 of the 12 gains in Table~\ref{tab:full_gains} are significant at 0.05: all six EuroSAT RGB gains and \texttt{knn} with Euclidean distance on PathMNIST at 1\% labels. The other five gains, all on PathMNIST, have a Holm $p$ of 0.107 to 0.170. We therefore reject $H_0$ for downstream classification on EuroSAT RGB for both probes, and on PathMNIST for \texttt{knn} and, at 10\% labels, for \texttt{log-reg}.
 
 \section{Discussion}
 
