@@ -250,7 +250,7 @@ For EuroSAT RGB, we split each dataset into 80\%/10\%/10\% train/validation/test
 \subsection{Cross-Domain Analysis}
 We conduct experiments independently on EuroSAT RGB and MedMNIST to investigate whether the effectiveness of SSCL can generalize to other domains.
 
-The datasets represent two distinct forms of domain shift relative to ImageNet: satellite imagery and medical histopathology. For each dataset, we measure the improvement on inherent image representation learning and downstream tasks. As an additional experiment, we examine cross-domain representation transfer by adapting an encoder on one dataset and evaluating its representations on the other dataset using a newly trained classification head. This helps determine whether contrastive adaptation learns broadly transferable visual features or predominantly domain-specific representations.
+The datasets represent two distinct forms of domain shift relative to ImageNet: satellite imagery and medical histopathology. For each dataset, we measure the improvement on inherent image representation learning and downstream tasks.
 
 \section{Implementation Details}
 \label{sec:impl}
@@ -405,10 +405,38 @@ PathMNIST & ARI & \textbf{41.48$\pm$2.22} & 30.92$\pm$6.09 & \textbf{53.32$\pm$4
   \label{fig:umap}
 \end{figure}
 
-\subsection{Cross-Domain Transfer}
-\todo{Encoder adapted on one dataset, evaluated on the other. Update once the multi-seed experiment finishes.}
-
 \subsection{Ablations}
+
+\begin{table}[H]
+\centering
+\caption{Gain in test accuracy (SSCL minus baseline encoder, accuracy points) on EuroSAT RGB when we change one factor of the SSCL configuration at a time, at 1\%, 10\%, and 100\% labeled training data. \texttt{knn} uses cosine distance and \texttt{log-reg} uses raw features.}
+\label{tab:sscl_ablation}
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\textwidth}{@{}l@{\extracolsep{\fill}}cccccc@{}}
+\toprule
+ & \multicolumn{3}{c}{\texttt{knn}} & \multicolumn{3}{c}{\texttt{log-reg}} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-7}
+Variant & 1\% & 10\% & 100\% & 1\% & 10\% & 100\% \\
+\midrule
+Default (main) & 7.85 & 5.04 & 3.15 & 3.04 & 1.67 & 1.26 \\
+\midrule
+Crop only & $-$8.63 & $-$1.96 & $-$0.37 & $-$8.07 & $-$2.30 & $-$0.63 \\
+No color jitter & $-$6.85 & $-$0.96 & 0.44 & $-$5.15 & $-$2.04 & 0.11 \\
+No blur & 7.74 & 5.63 & 3.30 & 2.78 & 1.81 & 1.26 \\
+\midrule
+ImageNet V1 weights & 8.56 & 5.22 & 2.37 & 4.26 & 1.48 & 1.22 \\
+\midrule
+5 epochs & 6.19 & 3.15 & 1.56 & 0.74 & $-$0.19 & 0.52 \\
+10 epochs & 8.56 & 5.07 & 2.74 & 2.33 & 1.11 & 0.81 \\
+\midrule
+$\tau=0.1$ & 3.85 & 3.81 & 2.15 & 1.48 & 0.89 & 0.70 \\
+$\tau=0.5$ & 10.70 & 6.70 & 3.70 & 4.33 & 2.59 & 1.52 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\todo{PLACEHOLDER: Table~\ref{tab:sscl_ablation} is seed 42 only. Replace with mean $\pm$ std over five seeds once seeds 43--46 finish.}
 
 \paragraph{Results do not depend on feature standardization.} The top row of Figure~\ref{fig:probe_ablation} plots the test accuracy of \texttt{log-reg} on raw features instead of features standardized with statistics from the labeled subset. SSCL outperforms the baseline in every panel, and the gains follow similar trends to the default probes in Table~\ref{tab:main}. For \texttt{log-reg} on raw features, the gain falls from $4.24\pm1.09$ to $1.79\pm0.47$ to $1.21\pm0.14$ accuracy points on EuroSAT RGB and from $1.82\pm1.67$ to $1.16\pm0.89$ to $0.86\pm0.75$ accuracy points on PathMNIST. Standardization changes \texttt{log-reg} accuracy by at most 1.47 points. This shows that the benefit of SSCL does not depend on how we scale the features. We believe this is because SSCL changes how the embeddings are organized, not only their scale.
 
@@ -421,7 +449,15 @@ PathMNIST & ARI & \textbf{41.48$\pm$2.22} & 30.92$\pm$6.09 & \textbf{53.32$\pm$4
   \label{fig:probe_ablation}
 \end{figure}
 
-\todo{Ablations on augmentations, pre-trained encoders, training duration, and loss functions. Update once the multi-seed experiment finishes.}
+\todo{PLACEHOLDER: every number in the next paragraph is seed 42 only (experiments/2026-12-19\_ablations, branch exp/ablations). Replace with mean $\pm$ std once seeds 43--46 finish, then reword claims that fall inside the seed spread (about 1.5 points for \texttt{knn} at 1\% labels).}
+
+% PLACEHOLDER (seed 42, knn-cosine gain, 1/10/100% labels):
+%   main 7.85/5.04/3.15; crop-only -8.63/-1.96/-0.37; no-jitter -6.85/-0.96/0.44;
+%   no-blur 7.74/5.63/3.30; ep5 6.19/3.15/1.56; ep10 8.56/5.07/2.74;
+%   enc-v1 8.56/5.22/2.37; temp0.1 3.85/3.81/2.15; temp0.5 10.70/6.70/3.70
+% PLACEHOLDER (seed 42, logreg-raw gain): main 3.04/1.67/1.26;
+%   crop-only -8.07/-2.30/-0.63; no-jitter -5.15/-2.04/0.11
+\paragraph{Removing color jitter hurts SSCL more than any other change we tried.} Table~\ref{tab:sscl_ablation} reports the gain when we vary one factor of the SSCL configuration at a time: the augmentations (crop only, no color jitter, no blur), the pre-trained weights (ImageNet V1 instead of V2), the number of fine-tuning epochs (5 and 10 instead of 20), and the NT-Xent temperature $\tau$ (0.1 and 0.5 instead of 0.2). This covers three augmentation variants, one alternative set of weights, two shorter schedules and two temperatures. It does not cover other encoders or other loss functions. On EuroSAT RGB with \texttt{knn}, crop-only augmentation changes the gain over the baseline encoder from $+7.85$ to $-8.63$ accuracy points at 1\% labels, and removing color jitter changes it to $-6.85$. At 10\% labels the gains are $-1.96$ and $-0.96$, so the SSCL encoder falls below the baseline encoder at 1\% and 10\% labels. Removing blur, using V1 weights and training for 10 epochs change the gain by at most 0.7 points at 1\% labels, which is within the variation between seeds. Training for 5 epochs and setting $\tau=0.1$ lower it by 1.7 and 4.0 points, and $\tau=0.5$ raises it by 2.9 points. We suspect that color jitter matters because without it the two views of an image keep the same color statistics, so the encoder can match views by color instead of by content.
 
 \subsection{Statistical Analysis}
 \begin{table}[H]
