@@ -313,7 +313,7 @@ We group the baseline and SSCL encoders' embeddings with $K$-Means clustering \c
 \subsection{Evaluation Criteria}
 
 \paragraph{Evaluation Protocol.}
-We evaluate whether SSCL improves downstream classification performance and quality of the learned representations. We call the frozen pre-trained ResNet-50 the baseline encoder (Base.) and the ResNet-50 after SSCL fine-tuning the SSCL encoder (SSCL). We compare downstream classification performance by training and evaluating \texttt{log-reg} and \texttt{knn} probes on embeddings from the baseline and SSCL encoders. We evaluate both probes under $1\%$, $10\%$, and $100\%$ labeled data using class-stratified labeled subsets. All experiments are performed with five random seeds, except the ablations, which use one random seed. We report the mean and standard deviation across all seeds. For the SSCL encoder, the seed changes the fine-tuning run, the labeled subset, and the $K$-Means initialization. For the baseline encoder, it changes only the labeled subset and the $K$-Means initialization, so its standard deviation is zero for the probes at 100\% labels.
+We evaluate whether SSCL improves downstream classification performance and quality of the learned representations. We call the frozen pre-trained ResNet-50 the baseline encoder (Base.) and the ResNet-50 after SSCL fine-tuning the SSCL encoder (SSCL). We compare downstream classification performance by training and evaluating \texttt{log-reg} and \texttt{knn} probes on embeddings from the baseline and SSCL encoders. We evaluate both probes under $1\%$, $10\%$, and $100\%$ labeled data using class-stratified labeled subsets. All experiments are performed with five random seeds, except the SSCL configuration ablations (Section~\ref{sec:sscl_ablations}), which use one random seed. We report the mean and standard deviation across all seeds. For the SSCL encoder, the seed changes the fine-tuning run, the labeled subset, and the $K$-Means initialization. For the baseline encoder, it changes only the labeled subset and the $K$-Means initialization, so its standard deviation is zero for the probes at 100\% labels.
 
 We also compare the learned embedding spaces of the baseline and SSCL encoders to assess whether SSCL produces representations that are more semantically meaningful. We qualitatively examine whether images belonging to the same class form more compact and distinguishable clusters using UMAP and t-SNE, and quantitatively examine the alignment between the learned clusters and ground-truth classes using $K$-Means clustering.
 
@@ -406,9 +406,43 @@ PathMNIST & ARI & \textbf{41.48$\pm$2.22} & 30.92$\pm$6.09 & \textbf{53.32$\pm$4
 
 \subsection{Ablations}
 \label{sec:ablations}
+
+\subsubsection{Probe Ablations}
 \begin{table}[H]
 \centering
-\caption{Gain in test accuracy (SSCL accuracy minus Base. accuracy) on EuroSAT RGB using one random seed for different ablations at 1\%, 10\%, and 100\% labeled training data. The Default SSCL row uses the probes in Table~\ref{tab:main}: \texttt{log-reg} on standardized features and \texttt{knn} with cosine distance.}
+\caption{Gain in test accuracy (SSCL accuracy minus Base. accuracy) for the probe ablations at 1\%, 10\%, and 100\% labeled training data. We report the mean $\pm$ standard deviation over five random seeds. The first three rows show EuroSAT RGB and the last three rows show PathMNIST. The Default SSCL row uses the probes in Table~\ref{tab:main}: \texttt{log-reg} on standardized features and \texttt{knn} with cosine distance. The other rows change the \texttt{log-reg} features or the \texttt{knn} distance metric.}
+\label{tab:probe_ablation}
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\textwidth}{@{}l@{\extracolsep{\fill}}cccccc@{}}
+\toprule
+ & \multicolumn{3}{c}{\texttt{log-reg}} & \multicolumn{3}{c}{\texttt{knn}} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-7}
+Variant & 1\% & 10\% & 100\% & 1\% & 10\% & 100\% \\
+\midrule
+Default SSCL & 5.30$\pm$1.37 & 2.41$\pm$0.48 & 1.54$\pm$0.19 & 9.17$\pm$1.37 & 5.79$\pm$0.58 & 3.23$\pm$0.13 \\
+Unstandardized features (\texttt{log-reg}) & 4.24$\pm$1.09 & 1.79$\pm$0.47 & 1.21$\pm$0.14 & -- & -- & -- \\
+Euclidean distance (\texttt{knn}) & -- & -- & -- & 8.78$\pm$1.44 & 6.03$\pm$0.32 & 2.97$\pm$0.22 \\
+\midrule
+Default SSCL & 2.92$\pm$1.92 & 1.81$\pm$0.56 & 1.21$\pm$0.78 & 6.25$\pm$2.88 & 3.16$\pm$1.26 & 1.95$\pm$0.87 \\
+Unstandardized features (\texttt{log-reg}) & 1.82$\pm$1.67 & 1.16$\pm$0.89 & 0.86$\pm$0.75 & -- & -- & -- \\
+Euclidean distance (\texttt{knn}) & -- & -- & -- & 4.57$\pm$1.52 & 2.58$\pm$1.58 & 1.48$\pm$1.14 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+
+\paragraph{Results do not depend on feature standardization.} The Default SSCL row of Table~\ref{tab:probe_ablation} reports the gains for \texttt{log-reg} when using features standardized by each labeled subset's training split statistics, and the Unstandardized features row reports them when using raw features. On EuroSAT RGB, the gain when using standardized features falls from $5.30\pm1.37$ (1\% labeled training data) to $2.41\pm0.48$ (10\%) to $1.54\pm0.19$ (100\%) accuracy points, compared to $4.24\pm1.09$ (1\%) to $1.79\pm0.47$ (10\%) to $1.21\pm0.14$ (100\%) points for raw features. On PathMNIST, the gain with standardized features falls from $2.92\pm1.92$ (1\%) to $1.81\pm0.56$ (10\%) to $1.21\pm0.78$ (100\%) points, compared to $1.82\pm1.67$ (1\%) to $1.16\pm0.89$ (10\%) to $0.86\pm0.75$ (100\%) points for raw features. SSCL therefore improves accuracy on average with both feature types in every setting. This shows that the benefit of SSCL does not depend on how we scale the features. We suspect this is because SSCL changes how the embeddings are organized, not only their scale.
+
+% PLACEHOLDER (seed 42 EuroSAT RGB, knn gain 1/10/100%): Euclidean 7.67/5.93/2.78 vs cosine 7.85/5.04/3.15.
+\paragraph{Results are robust to the \texttt{knn} distance metric.} The Euclidean distance row of Table~\ref{tab:probe_ablation} reports the gain for \texttt{knn} with Euclidean instead of cosine distance. On EuroSAT RGB, the gain when using Euclidean distance falls from $8.78\pm1.44$ (1\% labeled training data) to $6.03\pm0.32$ (10\%) to $2.97\pm0.22$ (100\%) accuracy points, close to $9.17\pm1.37$ (1\%) to $5.79\pm0.58$ (10\%) to $3.23\pm0.13$ (100\%) points for cosine distance. On PathMNIST, the gain when using Euclidean distance falls from $4.57\pm1.52$ (1\%) to $2.58\pm1.58$ (10\%) to $1.48\pm1.14$ (100\%) points, compared to $6.25\pm2.88$ (1\%) to $3.16\pm1.26$ (10\%) to $1.95\pm0.87$ (100\%) points for cosine distance. This illustrates that the benefit of SSCL does not depend on how we measure distance, and that cosine distance is a reasonable default. We suspect this is because SSCL changes how the embeddings are organized, not just their scale, and cosine distance ignores differences in embedding length.
+
+\subsubsection{SSCL Configuration Ablations}
+\label{sec:sscl_ablations}
+
+\begin{table}[H]
+\centering
+\caption{Gain in test accuracy (SSCL accuracy minus Base. accuracy) on EuroSAT RGB when we change one part of the SSCL configuration at a time, at 1\%, 10\%, and 100\% labeled training data. All results use one random seed, raw features for \texttt{log-reg}, and cosine distance for \texttt{knn}. The Default configuration row is the reference.}
 \label{tab:sscl_ablation}
 \footnotesize
 \setlength{\tabcolsep}{2pt}
@@ -418,10 +452,7 @@ PathMNIST & ARI & \textbf{41.48$\pm$2.22} & 30.92$\pm$6.09 & \textbf{53.32$\pm$4
 \cmidrule(lr){2-4} \cmidrule(lr){5-7}
 Variant & 1\% & 10\% & 100\% & 1\% & 10\% & 100\% \\
 \midrule
-Default SSCL & 3.41 & 2.19 & 1.70 & 7.85 & 5.04 & 3.15 \\
-Unstandardized features (\texttt{log-reg}) & 3.04 & 1.67 & 1.26 & -- & -- & -- \\
-Euclidean distance (\texttt{knn}) & -- & -- & -- & 7.67 & 5.93 & 2.78 \\
-\midrule
+Default configuration & 3.04 & 1.67 & 1.26 & 7.85 & 5.04 & 3.15 \\
 Crop only & $-$8.07 & $-$2.30 & $-$0.63 & $-$8.63 & $-$1.96 & $-$0.37 \\
 No color jitter & $-$5.15 & $-$2.04 & 0.11 & $-$6.85 & $-$0.96 & 0.44 \\
 No blur & 2.78 & 1.81 & 1.26 & 7.74 & 5.63 & 3.30 \\
@@ -434,16 +465,9 @@ $\tau=0.5$ & 4.33 & 2.59 & 1.52 & 10.70 & 6.70 & 3.70 \\
 \bottomrule
 \end{tabular*}
 \end{table}
-
 % TODO: PLACEHOLDER: Table~\ref{tab:sscl_ablation} is seed 42 only. Replace with mean $\pm$ std over five seeds once seeds 43--46 finish.
 
-\paragraph{Results do not depend on feature standardization.} The Default SSCL row of Table~\ref{tab:sscl_ablation} reports the test split gains in accuracy for \texttt{log-reg} when using features standardized by each labeled subset's training split statistics compared to using raw features in the Unstandardized features row. On EuroSAT RGB, the gain when using standardized features falls from $3.41$ (1\% labeled training data) to $2.19$ (10\%) to $1.70$ (100\%) accuracy points, compared to $3.04$ (1\%) to $1.67$ (10\%) to $1.26$ (100\%) points for raw features. This shows that the benefit of SSCL does not depend on how we scale the features. We suspect this is because SSCL changes how the embeddings are organized, not only their scale.
-
-% PLACEHOLDER (seed 42 EuroSAT RGB, knn gain 1/10/100%): Euclidean 7.67/5.93/2.78 vs cosine 7.85/5.04/3.15.
-\paragraph{Results are robust to the \texttt{knn} distance metric.} The Euclidean distance row of Table~\ref{tab:sscl_ablation} reports the gain for \texttt{knn} with Euclidean instead of cosine distance. On EuroSAT RGB, the gain when using Euclidean distance falls from $7.67$ (1\% labeled training data) to $5.93$ (10\%) to $2.78$ (100\%) accuracy points, close to $7.85$ (1\%) to $5.04$ (10\%) to $3.15$ (100\%) points for cosine distance. This illustrates that the benefit of SSCL does not depend on how we measure distance, and that cosine distance is a reasonable default. We suspect this is because SSCL changes how the embeddings are organized, not just their scale, and cosine distance ignores differences in embedding length.
-
 % TODO: PLACEHOLDER: every number in the next paragraph is seed 42 only (experiments/2026-12-19\_ablations, branch exp/ablations). Replace with mean $\pm$ std once seeds 43--46 finish, then reword claims that fall inside the seed spread (about 1.5 points for \texttt{knn} at 1\% labels).
-
 % PLACEHOLDER (seed 42, knn-cosine gain, 1/10/100% labels):
 %   main 7.85/5.04/3.15; crop-only -8.63/-1.96/-0.37; no-jitter -6.85/-0.96/0.44;
 %   no-blur 7.74/5.63/3.30; ep5 6.19/3.15/1.56; ep10 8.56/5.07/2.74;
@@ -452,7 +476,7 @@ $\tau=0.5$ & 4.33 & 2.59 & 1.52 & 10.70 & 6.70 & 3.70 \\
 %   crop-only -8.07/-2.30/-0.63; no-jitter -5.15/-2.04/0.11
 \paragraph{Color jitter is the augmentation that matters most.} Table~\ref{tab:sscl_ablation} reports the gain when we vary the augmentations of the SSCL configuration one at a time on EuroSAT RGB: crop only, no color jitter, and no blur. All augmentation variants keep the random resized crop, and all ablations were performed using raw features for \texttt{log-reg} and cosine distance for \texttt{knn}. On EuroSAT RGB, crop-only augmentation makes SSCL worse than Base. for both \texttt{log-reg} and \texttt{knn} at every label fraction. Removing color jitter (i.e., keeping Gaussian blurring) hurts performance far more than removing Gaussian blurring (i.e., keeping color jittering) for both probes. We suspect that color jitter matters because without it the two views of an image keep the same color statistics, so the encoder can match views by color instead of by content.
 
-\paragraph{Pre-trained weights, training length and temperature matter less than the augmentations.} We also vary the pre-trained encoder's weights (ImageNet V1 instead of V2), the number of fine-tuning epochs (5 and 10 instead of 20), and the NT-Xent temperature $\tau$ (0.1 and 0.5 instead of 0.2) on EuroSAT RGB. On EuroSAT RGB, using V1 weights raises the gain for both probes at 1\% labeled training data, but changes it by at most 0.78 points at 10\% and 100\%. Training for 5 epochs lowers the gain for both probes at every label fraction compared to training for 20 epochs, while training for 10 epochs changes it by at most 0.71 points. Setting $\tau=0.1$ lowers the gain for both probes at every label fraction compared to $\tau=0.2$, and setting $\tau=0.5$ raises it. This illustrates that the benefit of SSCL is robust to the choice of weights, training length and temperature, since SSCL outperforms Base. in every setting except \texttt{log-reg} with 5 epochs at 10\% labels, although fewer epochs and a lower temperature reduce the gain compared to using 20 epochs and $\tau=0.2$. We suspect this is because any of these settings still let the encoder adapt to the target domain images, but fewer epochs or a lower temperature give it less signal to adapt with.
+\paragraph{Pre-trained weights, training length and temperature matter less than the augmentations.} We also vary the pre-trained encoder's weights (ImageNet V1 instead of V2), the number of fine-tuning epochs (5 and 10 instead of 20), and the NT-Xent temperature $\tau$ (0.1 and 0.5 instead of 0.2) on EuroSAT RGB. On EuroSAT RGB, relative to the Default configuration row, using V1 weights raises the gain for both probes at 1\% labeled training data, but changes it by at most 0.78 points at 10\% and 100\%. Training for 5 epochs lowers the gain for both probes at every label fraction compared to training for 20 epochs, while training for 10 epochs changes it by at most 0.71 points. Setting $\tau=0.1$ lowers the gain for both probes at every label fraction compared to $\tau=0.2$, and setting $\tau=0.5$ raises it. This illustrates that the benefit of SSCL is robust to the choice of weights, training length and temperature, since SSCL outperforms Base. in every setting except \texttt{log-reg} with 5 epochs at 10\% labels, although fewer epochs and a lower temperature reduce the gain compared to using 20 epochs and $\tau=0.2$. We suspect this is because any of these settings still let the encoder adapt to the target domain images, but fewer epochs or a lower temperature give it less signal to adapt with.
 
 
 \subsection{Statistical Analysis}
@@ -504,7 +528,7 @@ PathMNIST & ARI & -- & -15.73 [-28.07, -3.39] & 0.072 \\
 
 % \paragraph{The PathMNIST distribution shift remains unresolved.} The test split of PathMNIST differs from the train and validation splits in terms of RGB values(Section~\ref{sec:main_results}). We characterized the shift with pixel intensity distributions, but we did not correct it.
 
-\paragraph{SSCL gains are robust to most changes.} In Table~\ref{tab:sscl_ablation}, standardizing the features changes the \texttt{log-reg} gain by at most 0.52 points, and using Euclidean instead of cosine distance changes the \texttt{knn} gain by at most 0.89 points. Removing blur, using V1 weights, training for 10 epochs, and setting $\tau=0.1$ or $\tau=0.5$ keep the gain positive for both probes at every label fraction, and training for 5 epochs does so in all but one of six cells. Crop-only augmentation and removing color jitter make SSCL worse than Base. in some settings, illustrating the importance of selecting the right combination of data augmentations for SSCL.
+\paragraph{SSCL gains are robust to most changes.} In Table~\ref{tab:probe_ablation}, standardizing the features changes the \texttt{log-reg} gain by at most 1.10 points, and using Euclidean instead of cosine distance changes the \texttt{knn} gain by at most 1.68 points. In Table~\ref{tab:sscl_ablation}, removing blur, using V1 weights, training for 10 epochs, and setting $\tau=0.1$ or $\tau=0.5$ keep the gain positive for both probes at every label fraction, and training for 5 epochs does so in all but one of six cells. Crop-only augmentation and removing color jitter make SSCL worse than Base. in some settings, illustrating the importance of selecting the right combination of data augmentations for SSCL.
 
 \paragraph{We reject $H_0$ for downstream classification in 10 of 12 main-table comparisons.} Table~\ref{tab:significance} supports $H_1$ for every EuroSAT RGB cell, for \texttt{knn} on PathMNIST, and for \texttt{log-reg} on PathMNIST at 10\% labels (Section~\ref{sec:significance}). In each of these ten cells, the SSCL gain is positive in all five seeds, the 95\% interval excludes zero, and the Holm $p$ is below 0.05, so an SSCL gain this consistent is unlikely under $H_0$. The two other cells, \texttt{log-reg} on PathMNIST at 1\% and 100\% labels, also have positive gains in all five seeds and intervals that exclude zero, but their Holm $p$ is 0.051, so we do not reject $H_0$ there.
 
@@ -512,7 +536,7 @@ PathMNIST & ARI & -- & -15.73 [-28.07, -3.39] & 0.072 \\
 
 In this paper, we investigate whether fine-tuning a general-purpose pre-trained encoder with SSCL improves image classification in a specialized domain. On EuroSAT RGB and PathMNIST, SSCL outperforms Base. for both probes at every label fraction, and we reject $H_0$ in 10 of 12 paired comparisons. The gain is largest at 1\% labels, up to $9.17\pm1.37$ points for \texttt{knn} on EuroSAT RGB, and it shrinks as labels increase. The gain is robust to most changes in the probe and the SSCL configuration, except removing color jitter. SSCL does not always improve how well embeddings cluster by class, which we suspect is because SSCL embeddings group by features that span multiple classes, and the shifted PathMNIST test split weakens its gains there. Together, these results show that unlabeled in-domain images can improve a general-purpose encoder when gold labels are scarce.
 
-\paragraph{Limitations.} Our paired tests use five seeds, so they have limited power: the 95\% intervals are wide, and two \texttt{log-reg} gains on PathMNIST are positive in all five seeds but have a Holm $p$ of 0.051, so more seeds could change whether we reject $H_0$ there. Our ablations use only one random seed, so we cannot separate small differences between settings from seed variation. The tests cover variation from the training seed, the labeled subset, and the $K$-Means initialization on fixed splits, but not new splits or test images, and the $t$-test assumes roughly normal gains, which five seeds cannot check. We only evaluate one backbone (ResNet-50), so we do not know whether the gains carry over to other architectures. Additionally, the PathMNIST test split has a different pixel intensity distribution from the train and validation splits, so our PathMNIST test results may not reflect performance on data from the training distribution. Future work could investigate more settings, such as additional seeds, other backbones, different data augmentations, and alternative SSCL configurations, to test how far these gains generalize. Future work could also mitigate the distribution shift in the PathMNIST test split, for example by normalizing image colors, to determine whether the reduced PathMNIST gains can be attributed to the distribution shift.
+\paragraph{Limitations.} Our paired tests use five seeds, so they have limited power: the 95\% intervals are wide, and two \texttt{log-reg} gains on PathMNIST are positive in all five seeds but have a Holm $p$ of 0.051, so more seeds could change whether we reject $H_0$ there. Our SSCL configuration ablations use only one random seed, so we cannot separate small differences between settings from seed variation. The tests cover variation from the training seed, the labeled subset, and the $K$-Means initialization on fixed splits, but not new splits or test images, and the $t$-test assumes roughly normal gains, which five seeds cannot check. We only evaluate one backbone (ResNet-50), so we do not know whether the gains carry over to other architectures. Additionally, the PathMNIST test split has a different pixel intensity distribution from the train and validation splits, so our PathMNIST test results may not reflect performance on data from the training distribution. Future work could investigate more settings, such as additional seeds, other backbones, different data augmentations, and alternative SSCL configurations, to test how far these gains generalize. Future work could also mitigate the distribution shift in the PathMNIST test split, for example by normalizing image colors, to determine whether the reduced PathMNIST gains can be attributed to the distribution shift.
 
 % \section*{References}
 
