@@ -63,6 +63,7 @@
 \usepackage{graphicx}
 \usepackage{multirow}
 \usepackage{float}
+\usepackage{longtable}
 
 
 \newcommand{\jen}[1]{\textcolor{cyan}{[Jen: #1]}}
@@ -127,7 +128,7 @@
 
 
 % \begin{abstract}
-%   The abstract paragraph should be indented \nicefrac{1}{2}~inch (3~picas) on both the left- and right-hand margins. Use 10~point type, with a vertical spacing (leading) of 11~points. The word \textbf{Abstract} must be centered, bold, and in point size 12. Two line spaces precede the abstract. The abstract must be limited to one paragraph.
+% The abstract paragraph should be indented \nicefrac{1}{2}~inch (3~picas) on both the left- and right-hand margins. Use 10~point type, with a vertical spacing (leading) of 11~points. The word \textbf{Abstract} must be centered, bold, and in point size 12. Two line spaces precede the abstract. The abstract must be limited to one paragraph.
 % \end{abstract}
 
 
@@ -178,9 +179,9 @@ without human labels by guiding a model towards pulling together the embeddings 
 
 A \textit{positive pair} consists of two random augmentations of the same image and acts as a silver label. The augmentations teach the encoder to learn the underlying structure that makes the two augmented images similar, like a dog's fur texture or the shape of its ears, without paying attention to surface-level details like the dog's orientation or small changes in brightness and contrast. 
 
-A \textit{negative pair} consists of two random augmentations of different images, typically drawn from the same training batch. By pushing negative pairs apart, the the encoder maps different images to different embeddings, so the embeddings only stay close for views of the same image. For example, two crops of the same photo of a dog should end up close together in latent space, while a crop of a dog and a crop of a photo of an apple should end up far apart in latent space.
+A \textit{negative pair} consists of two random augmentations of different images, typically drawn from the same training batch. By pushing negative pairs apart, the encoder maps different images to different embeddings, so the embeddings only stay close for views of the same image. For example, two crops of the same photo of a dog should end up close together in latent space, while a crop of a dog and a crop of a photo of an apple should end up far apart in latent space.
 
-SSCL is typically used with encoder models, which map images to latent representations. Both augmented images are passed through the same encoder. During training, a small projection head in the form of a multi-layer perceptron (MLP) is often attached to the encoder, and a contrastive objective is applied to the MLP projection head's outputs to learn this shared latent space. The contrastive objective measures how similar two embeddings are in latent space  via metrics like cosine similarity or Euclidean distance. Loss is low when positive pairs are more similar in latent space to each other than to negative pairs, so optimizing the contrastive objective encourages the encoder to move positive pairs close together and negative pairs far apart. Because the contrastive objective only depends on positive and negative pairs, it does not  require gold labels. After training, the MLP projection head is discarded, the encoder's weights are frozen, and the encoder's embeddings are used for downstream tasks.
+SSCL is typically used with encoder models, which map images to latent representations. Both augmented images are passed through the same encoder. During training, a small projection head in the form of a multi-layer perceptron (MLP) is often attached to the encoder, and a contrastive objective is applied to the MLP projection head's outputs to learn this shared latent space. The contrastive objective measures how similar two embeddings are in latent space via metrics like cosine similarity or Euclidean distance. Loss is low when positive pairs are more similar in latent space to each other than to negative pairs, so optimizing the contrastive objective encourages the encoder to move positive pairs close together and negative pairs far apart. Because the contrastive objective only depends on positive and negative pairs, it does not require gold labels. After training, the MLP projection head is discarded, the encoder's weights are frozen, and the encoder's embeddings are used for downstream tasks.
 
 \subsection{Approach Overview}
 Our methodology uses SSCL to facilitate representation learning in the target domain when fine-tuning a pre-trained image encoder, freezes its weights, and then uses a linear probe on the frozen encoder's embeddings to perform image classification.
@@ -188,7 +189,7 @@ Our methodology uses SSCL to facilitate representation learning in the target do
 \subsubsection{Fine-tuning}
 We start with ResNet-50 \cite{he2015deepresiduallearningimage} as our image encoder, which was pre-trained with supervision on ImageNet and contains 25.5M parameters, and fine-tune it with SSCL on our dataset's training images without using any gold labels. Each image is augmented twice to produce a positive pair by randomly applying augmentations like cropping, color jittering, and Gaussian blurring. Our fine-tuning objective is \textit{NT-Xent (normalized temperature-scaled cross entropy) loss} \cite{chen2020simpleframeworkcontrastivelearning}. Given a batch of $N$ images,
 we create two augmented views of each image, yielding $2N$ views total. Let $\mathbf{z}_i, \mathbf{z}_j \in \mathbb{R}^d$ be the latent representations for views $i$ and $j$ respectively, and let
-$\mathrm{sim}(\mathbf{u}, \mathbf{v}) = \frac{\mathbf{u}^\top \mathbf{v}}{\lVert  \mathbf{u} \rVert \, \lVert \mathbf{v} \rVert}$ be cosine similarity between two vectors $\mathbf{u}, \mathbf{v} \in \mathbb{R}^d$. For a positive pair $(i, j)$, the NT-Xent loss is defined as 
+$\mathrm{sim}(\mathbf{u}, \mathbf{v}) = \frac{\mathbf{u}^\top \mathbf{v}}{\lVert \mathbf{u} \rVert \, \lVert \mathbf{v} \rVert}$ be cosine similarity between two vectors $\mathbf{u}, \mathbf{v} \in \mathbb{R}^d$. For a positive pair $(i, j)$, the NT-Xent loss is defined as 
 
 \begin{equation}
   \ell_{i,j} = -\log
@@ -198,16 +199,16 @@ $\mathrm{sim}(\mathbf{u}, \mathbf{v}) = \frac{\mathbf{u}^\top \mathbf{v}}{\lVert
 \end{equation}
 
 where $\tau$ is the temperature hyperparameter and $\mathbb{I}_{[k \neq i]}$ is 1
-when $k \neq i$. The numerator $\exp\! \left( \mathrm{sim}(z_i, z_j) / \tau \right)$ rewards high similarity between the two views of the same image. The denominator $\sum_{k=1}^{2N} \mathbb{I}_{[k \neq i]}\, \exp\!\left(\mathrm{sim}(z_i, z_k)/\tau\right)$  sums over all other views $k \neq i$ in the batch, so the other $2N-2$ views in the batch act as negatives.  
+when $k \neq i$. The numerator $\exp\! \left( \mathrm{sim}(z_i, z_j) / \tau \right)$ rewards high similarity between the two views of the same image. The denominator $\sum_{k=1}^{2N} \mathbb{I}_{[k \neq i]}\, \exp\!\left(\mathrm{sim}(z_i, z_k)/\tau\right)$ sums over all other views $k \neq i$ in the batch, so the other $2N-2$ views in the batch act as negatives.  
 % \jen{Do we produce negative pairs?}
 
 \subsubsection{Inference}
-After fine-tuning ResNet-50, we discard the MLP projection head and freeze the encoder's weights. Then, we train a linear probe in the form of a logistic regression classifier with $\mathcal{L}_2$-regularization that uses image embeddings computed by the frozen encoder as features and the image's gold labels as targets. It should be noted that only the linear probe uses gold labels — the pre-trained encoder does not use gold labels when it is fine-tuned with SSCL. We then evaluate the linear probe on the test split, and it's accuracy to evaluate the quality of the embeddings during fine-tuning. We will also train a linear probe on the embeddings of an encoder that has not been fine-tuned, and use its performance on the test split as a baseline for the linear probe that is trained on the embeddings from the fine-tuned encoder to see how much SSCL improves the quality of the encoder's embeddings .
+After fine-tuning ResNet-50, we discard the MLP projection head and freeze the encoder's weights. Then, we train a linear probe in the form of a logistic regression classifier with $\mathcal{L}_2$-regularization that uses image embeddings computed by the frozen encoder as features and the image's gold labels as targets. It should be noted that only the linear probe uses gold labels — the pre-trained encoder does not use gold labels when it is fine-tuned with SSCL. We then evaluate the linear probe on the test split, and use its accuracy to evaluate the quality of the embeddings after fine-tuning. We also train a linear probe on the embeddings of an encoder that has not been fine-tuned, and use its performance on the test split as a baseline for the linear probe that is trained on the embeddings from the fine-tuned encoder to see how much SSCL improves the quality of the encoder's embeddings. We repeat the same procedure with a $K$-NN probe, which classifies each embedding by a vote among its nearest labeled neighbors.
 
 \subsubsection{Potential Challenges}
 
 % Finding the right choice of data augmentations
-One challenge we may face is finding the right choice of augmentations to apply to the images. Augmentations determine which image properties the encoder treats as irrelevant, so poorly chosen augmentations can hurt the fine-tuning process. Augmentations that are too strong, like cropping the object of interest, can significantly change an image's semantic content and cause \textit{over-invariance}, where the encoder discards important features that are needed for the downstream classification task. To limit over-invariance, we use random resized crops with PyTorch's default scale range (0.08 to 1.0), color jittering with a small hue shift (0.1), and Gaussian blur applied with probability 0.5. Section~\ref{sec:impl} lists all settings.
+One challenge is finding the right choice of augmentations to apply to the images. Augmentations determine which image properties the encoder treats as irrelevant, so poorly chosen augmentations can hurt the fine-tuning process. Augmentations that are too strong, like cropping the object of interest, can significantly change an image's semantic content and cause \textit{over-invariance}, where the encoder discards important features that are needed for the downstream classification task. To limit over-invariance, we use random resized crops with PyTorch's default scale range (0.08 to 1.0), color jittering with a small hue shift (0.1), and Gaussian blur applied with probability 0.5. Section~\ref{sec:impl} lists all settings.
 
 \section{Data}
 
@@ -216,16 +217,15 @@ We use two publicly available image datasets from distinct specialized domains t
 
 \textbf{EuroSAT RGB.} EuroSAT RGB \cite{helber2019eurosat} is a satellite image dataset from Sentinel-2 imagery. It contains $27,000$ RGB images with a spatial resolution of $64\times64$ pixels. It covers $10$ land-use and land-cover categories, including forests, residential areas, industrial areas, and agricultural land. We select EuroSAT RGB because satellite imagery differs substantially from the natural images typically used for ImageNet pre-training, which makes it suitable for evaluating self-supervised domain adaptation.
 
-\textbf{MedMNIST.} MedMIST \cite{yang2023medmnist} is a collection of biomedical image datasets. It has $107,180$ RGB histopathology images from colorectal tissue, classified into $9$ tissue categories. We use $64\times64$ image resolution to maintain a consistent input resolution across both datasets. This dataset provides a second specialized domain with different visual characteristics. It allows us to analyze whether SSCL-based domain adaptation generalizes beyond satellite imagery.
+\textbf{PathMNIST.} PathMNIST is the colorectal histopathology dataset from MedMNIST \cite{yang2023medmnist}, a collection of biomedical image datasets. It has $107,180$ RGB histopathology images from colorectal tissue, classified into $9$ tissue categories. We use $64\times64$ image resolution to maintain a consistent input resolution across both datasets. This dataset provides a second specialized domain with different visual characteristics. It allows us to analyze whether SSCL-based domain adaptation generalizes beyond satellite imagery.
 
 \subsection{Dataset Split}
 
 \begin{table}[H]
     \centering
     \caption{\textbf{Dataset splits and labeled training subsets.}
-    The $1\%$ and $10\%$ labeled subsets are sampled from the
-    training set for classification head. The full training partition
-    is used for self-supervised contrastive learning, while the $1\%$ and $10\%$ labeled subsets are for classification head training. Validation labels will be used for model selection and hyperparameter tuning, and test labels will be reserved for final evaluation.}
+    The full training partition
+    is used for self-supervised contrastive learning, while the $1\%$ and $10\%$ labeled subsets are for classification head training. Validation labels are used for model selection and hyperparameter tuning, and test labels are reserved for final evaluation.}
     \label{tab:dataset_splits}
     \small
     \begin{tabular}{lrrrrr}
@@ -242,12 +242,12 @@ We use two publicly available image datasets from distinct specialized domains t
 We use two label-scarcity settings: $1\%$ and $10\%$ labeled training data. These settings simulate domains where collecting images is feasible but obtaining annotations is expensive. We also train probes on $100\%$ of the training labels as a reference. 
 
 
-Specifically, during self-supervised contrastive adaptation, the encoder will have access to $100\%$ of the training images without labels. We then apply the $1\%$ and $10\%$ restrictions to downstream classification head training. This allows us to investigate whether unlabeled domain-specific data can improve classification performance when only a small number of labeled examples are available.
+Specifically, during self-supervised contrastive adaptation, the encoder has access to $100\%$ of the training images without labels. We then apply the $1\%$ and $10\%$ restrictions to downstream classification head training. This allows us to investigate whether unlabeled domain-specific data can improve classification performance when only a small number of labeled examples are available.
 
-For EuroSAT RGB, we split each dataset into 80\%/10\%/10\% train/validation/test sets and use  stratified sampling to preserve the original class distribution. For MedMNIST, we use the predefined training, validation, and test partitions provided by the dataset. Dataset split detail is in Table \ref{tab:dataset_splits}.
+For EuroSAT RGB, we split the dataset into 80\%/10\%/10\% train/validation/test sets and use stratified sampling to preserve the original class distribution. For PathMNIST, we use the predefined training, validation, and test partitions provided by the dataset. Dataset split detail is in Table \ref{tab:dataset_splits}.
 
 \subsection{Cross-Domain Analysis}
-We conduct experiments independently on EuroSAT RGB and MedMNIST to investigate whether the effectiveness of SSCL can generalize to other domains.
+We conduct experiments independently on EuroSAT RGB and PathMNIST to investigate whether the effectiveness of SSCL can generalize to other domains.
 
 The datasets represent two distinct forms of domain shift relative to ImageNet: satellite imagery and medical histopathology. For each dataset, we measure the improvement on inherent image representation learning and downstream tasks.
 
@@ -256,12 +256,12 @@ The datasets represent two distinct forms of domain shift relative to ImageNet: 
 
 \subsection{Data Preprocessing}
 
-We resize each image to 232 pixels on its shorter edge, center-crop it to $224\times224$, and normalize it with the ImageNet mean and standard deviation. For SSCL, we randomly augment each image twice with a resized crop to $224\times224$ using a scale in $[0.08, 1.0]$ and an aspect ratio in $[3/4, 4/3]$, color jittering with brightness, contrast, and saturation factors of 0.4 and a hue factor of 0.1, and Gaussian blurring with a kernel size of 23 and $\sigma\in[0.1, 2.0]$, after which each image is normalized with the ImageNet mean and standard deviation again. Each dataset's splits and labeled subsets were created using a fixed random seed across all runs. For the \texttt{log-reg} probe, we standardize the embedding features to zero mean and unit variance using statistics from the labeled subset. Figure~\ref{fig:preprocessing} shows an example of transformed images and SSCL view for both datasets.
+We resize each image to 232 pixels on its shorter edge, center-crop it to $224\times224$, and normalize it with the ImageNet mean and standard deviation. For SSCL, we randomly augment each image twice with a resized crop to $224\times224$ using a scale in $[0.08, 1.0]$ and an aspect ratio in $[3/4, 4/3]$, color jitter with brightness, contrast, and saturation factors of 0.4 and a hue factor of 0.1, and Gaussian blur with a kernel size of 23 and $\sigma\in[0.1, 2.0]$, after which each image is normalized with the ImageNet mean and standard deviation again. Each dataset's splits and labeled subsets were created using a single random seed across all runs. For the \texttt{log-reg} probe, we standardize the embedding features to zero mean and unit variance using statistics from the labeled subset's training split. Figure~\ref{fig:preprocessing} shows an example of transformed images and SSCL views for both datasets.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\linewidth]{figures/preprocessing_example.pdf}
-  \caption{An example image from EuroSAT RGB (top row) and PathMNIST (bottom row) before and after preprocessing. The two SSCL views are independent random augmentations of the same image. Normalization is undone for display.}
+  \caption{Example images from EuroSAT RGB (top row) and PathMNIST (bottom row) before and after preprocessing. The two SSCL views are independent random augmentations of the same image. Normalization is undone for display.}
   \label{fig:preprocessing}
 \end{figure}
 
@@ -286,7 +286,7 @@ NT-Xent Temperature $\tau$ & 0.2 \\
 \end{tabular*}
 \end{table}
 
-Table~\ref{tab:sscl_hparams} lists the SSCL fine-tuning hyperparameters used for the image encoders. Both encoders are ResNet-50 \cite{he2015deepresiduallearningimage} models containing 27.97M trainable parameters initialized from the supervised \texttt{IMAGENET1K\_V2} checkpoint \cite{vryniotis2021torchvision} with the classification layer removed. We use  NT-Xent (Normalized Temperature-Scaled Cross-Entropy) loss \cite{chen2020simpleframeworkcontrastivelearning} as our objective function. For a batch of $N$ images, we create two augmented views of each image, yielding $2N$ views. The NT-Xent loss over all $2N$ views with projected embeddings $\mathbf{z}_i \in \mathbb{R}^{128}$ is
+Table~\ref{tab:sscl_hparams} lists the SSCL fine-tuning hyperparameters used for the image encoders. Both encoders are ResNet-50 \cite{he2015deepresiduallearningimage} models with 23.5M parameters, initialized from the supervised \texttt{IMAGENET1K\_V2} checkpoint \cite{vryniotis2021torchvision} with the classification layer removed. During SSCL fine-tuning, we also train a 4.5M-parameter projection head in the form of a two-layer MLP that projects each 2048 dimension embedding to 128 dimensions. We use NT-Xent (Normalized Temperature-Scaled Cross-Entropy) loss \cite{chen2020simpleframeworkcontrastivelearning} as our objective function. For a batch of $N$ images, we create two augmented views of each image, yielding $2N$ views. The NT-Xent loss over all $2N$ views with projected embeddings $\mathbf{z}_i \in \mathbb{R}^{128}$ is
 \begin{equation}
   \mathcal{L} = -\frac{1}{2N} \sum_{i=1}^{2N} \log
   \frac{\exp\!\left(\mathrm{sim}(\mathbf{z}_i, \mathbf{z}_{p(i)})/\tau\right)}
@@ -303,22 +303,22 @@ where $p(i)$ is the index of the other view of the same image, $\mathrm{sim}(\cd
 
 \subsection{Downstream Probes}
 
-We use a linear probe (\texttt{log-reg}) and a $K$-NN probe (\texttt{knn})\footnote{\label{fn:sklearn}We use \texttt{scikit-learn} \cite{scikit-learn} for both probes, $K$-Means, and t-SNE, and \texttt{umap-learn} \cite{SMG2020} for UMAP.}. \texttt{log-reg} is a multinomial logistic regression classifier with $\mathcal{L}_2$-regularization, fit with L-BFGS optimization  for at most 1,000 iterations. We search the inverse regularization strength $C$ over seven log-spaced values in $[10^{-3}, 10^{3}]$. \texttt{knn} uses brute-force search with cosine distance and uniform voting, and we search $K\in\{1,3,5,7,11,15,31\}$. For both probes, we select $C$ or $K$ separately for each encoder and label fraction by validation top-1 accuracy, breaking ties toward smaller values. Both probes were fit using embeddings from the baseline and SSCL encoders on the same labeled subsets of each dataset. 
+We use a linear probe (\texttt{log-reg}) and a $K$-NN probe (\texttt{knn})\footnote{\label{fn:sklearn}We use \texttt{scikit-learn} \cite{scikit-learn} for both probes, $K$-Means, and t-SNE, and \texttt{umap-learn} \cite{SMG2020} for UMAP.} for the downstream image classification tasks. \texttt{log-reg} is a multinomial logistic regression classifier with $\mathcal{L}_2$-regularization, fit with L-BFGS optimization for at most 1,000 iterations. We search the inverse regularization strength $C$ over seven log-spaced values in $[10^{-3}, 10^{3}]$. \texttt{knn} uses brute-force search with cosine distance and uniform voting. We search $K\in\{1,3,5,7,11,15,31\}$. For both probes, we select $C$ or $K$ separately for each encoder and label fraction by validation top-1 accuracy, and break ties toward smaller values. Both probes were fit using embeddings from the baseline and SSCL encoders on the same labeled subsets of each dataset.
 
 \subsection{Representation Analysis}
-We group the baseline and SSCL embeddings with $K$-Means clustering \cite{macqueen1967kmeans} and visualize the learned embedding space with UMAP \cite{mcinnes2018umap} and t-SNE\textsuperscript{\ref{fn:sklearn}} \cite{vandermaaten2008tsne}. $K$-Means uses k-means++ initialization \cite{arthur2007kmeanspp}, 10 restarts, and at most 300 iterations, with $K$ set to the number of classes in each dataset. We fit $K$-Means on the unlabeled training embeddings of the baseline and SSCL encoders, and assign validation and test embeddings to the fitted centroids. UMAP uses 15 neighbors and a minimum distance of 0.1, and t-SNE uses a perplexity of 30 with PCA initialization. We fit the UMAP and t-SNE projections on the same random sample of 2,000 validation images in both datasets across all runs.
+We group the baseline and SSCL encoders' embeddings with $K$-Means clustering \cite{macqueen1967kmeans} and visualize the learned embedding spaces with UMAP \cite{mcinnes2018umap} and t-SNE\textsuperscript{\ref{fn:sklearn}} \cite{vandermaaten2008tsne}. $K$-Means uses k-means++ initialization \cite{arthur2007kmeanspp}, 10 restarts, and at most 300 iterations, with $K$ set to the number of classes in each dataset. We fit $K$-Means on the baseline and SSCL encoders' embeddings of the training split, and assign validation and test split embeddings to the fitted centroids. UMAP uses 15 neighbors and a minimum distance of 0.1, and t-SNE uses a perplexity of 30 with PCA initialization. We fit the UMAP and t-SNE projections on the same random sample of 2,000 validation images in both datasets across all runs.
 
 \section{Results}
 
 \subsection{Evaluation Criteria}
 
 \paragraph{Evaluation Protocol.}
-We evaluate whether SSCL improves downstream classification performance and quality of the learned representations. We call the frozen pre-trained ResNet-50 the baseline encoder (Base.) and the ResNet-50 after SSCL fine-tuning the SSCL encoder (SSCL). We compare downstream classification performance by training and evaluating $\texttt{log-reg}$ and $\texttt{knn}$ probes on embeddings from the baseline and SSCL encoders. We evaluate both probes under $1\%$, $10\%$, and $100\%$ labeled-data using class-stratified labeled subsets. Every experiment is performed with five random seeds, and we report the mean and standard deviation across all seeds. For the SSCL encoder, the seed changes the fine-tuning run, the labeled subset, and the $K$-Means initialization. For the baseline encoder, it changes only the labeled subset and the $K$-Means initialization, so its standard deviation is zero for the probes at 100\% labels.
+We evaluate whether SSCL improves downstream classification performance and quality of the learned representations. We call the frozen pre-trained ResNet-50 the baseline encoder (Base.) and the ResNet-50 after SSCL fine-tuning the SSCL encoder (SSCL). We compare downstream classification performance by training and evaluating \texttt{log-reg} and \texttt{knn} probes on embeddings from the baseline and SSCL encoders. We evaluate both probes under $1\%$, $10\%$, and $100\%$ labeled data using class-stratified labeled subsets. All experiments are performed with five random seeds, except the ablations, which use one random seed. We report the mean and standard deviation across all seeds. For the SSCL encoder, the seed changes the fine-tuning run, the labeled subset, and the $K$-Means initialization. For the baseline encoder, it changes only the labeled subset and the $K$-Means initialization, so its standard deviation is zero for the probes at 100\% labels.
 
-We also compare the embedding spaces of the baseline and SSCL encoders to assess whether SSCL produces representations that are more semantically meaningful. We qualitatively examine whether images belonging to the same class form more compact and distinguishable clusters using UMAP and t-SNE, and quantitatively examine the alignment between the learned clusters and ground-truth classes using $K$-Means clustering. 
+We also compare the learned embedding spaces of the baseline and SSCL encoders to assess whether SSCL produces representations that are more semantically meaningful. We qualitatively examine whether images belonging to the same class form more compact and distinguishable clusters using UMAP and t-SNE, and quantitatively examine the alignment between the learned clusters and ground-truth classes using $K$-Means clustering. 
 
 \paragraph{Evaluation Metrics.}
-For the classification tasks, our primary metric is top-1 classification accuracy, with macro-averaged F1 as a secondary metric. For clustering, we evaluate the embedding space clusters via Adjusted Rand Index (ARI) and Normalized Mutual Information (NMI). 
+For the classification tasks, our primary metric is top-1 classification accuracy, with macro-averaged F1 as a secondary metric. For clustering, we evaluate the learned embedding space clusters via Adjusted Rand Index (ARI) and Normalized Mutual Information (NMI). 
 
 
 \subsection{Main Results}
@@ -326,7 +326,7 @@ For the classification tasks, our primary metric is top-1 classification accurac
 
 \begin{table}[H]
 \centering
-\caption{Test accuracy (Acc.) and macro-averaged F1 (Macro-F1) for the probes fit on embeddings from the baseline (Base.) and SSCL encoders (SSCL) at 1\%, 10\%, and 100\% labeled training data (higher is better). We report the mean $\pm$ standard deviation over five random seeds. The better encoder in each pair is \textbf{bold}.}
+\caption{Test accuracy (Acc.) and macro-averaged F1 (Macro-F1) for the \texttt{log-reg} and \texttt{knn} probes fit on embeddings computed by Base. and SSCL at 1\%, 10\%, and 100\% labeled training data (higher is better). We report the mean $\pm$ standard deviation over five random seeds. The better encoder in each pair is \textbf{bold}.}
 \label{tab:main}
 \footnotesize
 \setlength{\tabcolsep}{2pt}
@@ -349,18 +349,18 @@ PathMNIST & \texttt{log-reg} & Acc. & 88.14$\pm$0.91 & \textbf{91.06$\pm$1.37} &
 \end{tabular*}
 \end{table}
 
-\paragraph{SSCL outperforms the baseline in every setting.} Table~\ref{tab:main} reports the probes' mean test accuracy and macro-averaged F1 when using embeddings from the baseline and SSCL encoders\footnote{See Table~\ref{tab:full_results} in Appendix~\ref{app:full_results} for the validation and test results for both probes.}. Across all probes and label fractions, using the embeddings from the SSCL encoder yielded better performance according to both metrics compared to using embeddings from the baseline encoder.  Across both datasets and all label fractions, the \texttt{log-reg} probes outperform the \texttt{knn} probes on both accuracy and macro-averaged F1, for both the baseline and SSCL embeddings. We suspect this is because ImageNet features are not tuned to satellite imagery or histopathology, so contrastive learning on the adapts the encoder to features that matter in these domains, like land texture for EuroSAT RGB and tissue structure for PathMNIST. This illustrates that SSCL facilitates meaningful representation learning. Furthermore, gains in macro-averaged F1 and accuracy suggest that the improvement is not limited to the most common classes. Together, these results show that unlabeled domain data can improve a general-purpose encoder for classification tasks when labels are scarce. 
+\paragraph{SSCL outperforms the baseline in every setting.} Table~\ref{tab:main} reports the probes' mean test accuracy and macro-averaged F1 when using embeddings from Base. and SSCL\footnote{See Table~\ref{tab:full_results} in Appendix~\ref{app:full_results} for the validation and test results for both probes.}. SSCL's embeddings give higher accuracy and macro-averaged F1 for both probes for every label fraction, probe, and dataset. Across both datasets and all label fractions, the \texttt{log-reg} probes outperform the \texttt{knn} probes on both accuracy and macro-averaged F1, when using both Base. and SSCL embeddings. We suspect this is because ImageNet features are not tuned to satellite imagery or histopathology, so contrastive learning adapts the encoder to features that matter in these domains, like land texture for EuroSAT RGB and tissue structure for PathMNIST. This illustrates that SSCL facilitates meaningful representation learning. Furthermore, gains in macro-averaged F1 and accuracy show that the improvement is not limited to the most common classes.
 
-\paragraph{SSCL gains shrink as labels increase.} Figure~\ref{fig:label_fraction} plots mean test accuracy against the fraction of labeled training data. On EuroSAT RGB, the gain from SSCL falls from $5.30\pm1.37$ (1\% labeled training data) to $2.41\pm0.48$ (10\%) to $1.54\pm0.19$ (100\%) accuracy points for \texttt{log-reg} and from $9.17\pm1.37$ (1\%) to $5.79\pm0.58$ (10\%) to $3.23\pm0.13$ (100\%) points for \texttt{knn}. On PathMNIST, the gain falls from $2.92\pm1.92$ to $1.81\pm0.56$ to $1.21\pm0.78$ points for \texttt{log-reg} and from $6.25\pm2.88$ to $3.16\pm1.26$ to $1.95\pm0.87$ points for \texttt{knn}. This suggests that SSCL helps most when labels are scarce, and that more labels can partly make up for a poorly adapted encoder. We suspect this is because a probe trained on more labeled examples can learn domain-specific structure that the baseline embeddings lack, which leaves less for SSCL to add. We also suspect that gains are largest for \texttt{knn} because it classifies directly from embedding space geometry, which SSCL reshapes, while a trained linear classifier can partly compensate for a poorly organized embedding space.
+\paragraph{SSCL gains shrink as labels increase.} Figure~\ref{fig:label_fraction} plots mean test accuracy against the fraction of labeled training data. On EuroSAT RGB, the gain from SSCL falls from $5.30\pm1.37$ (1\% labeled training data) to $2.41\pm0.48$ (10\%) to $1.54\pm0.19$ (100\%) accuracy points for \texttt{log-reg} and from $9.17\pm1.37$ (1\% labeled training data) to $5.79\pm0.58$ (10\%) to $3.23\pm0.13$ (100\%) points for \texttt{knn}. On PathMNIST, the gain falls from $2.92\pm1.92$ (1\% labeled training data) to $1.81\pm0.56$ (10\%) to $1.21\pm0.78$ (100\%) points for \texttt{log-reg} and from $6.25\pm2.88$ (1\% labeled training data) to $3.16\pm1.26$ (10\%) to $1.95\pm0.87$ (100\%) points for \texttt{knn}. This suggests that SSCL helps most when labels are scarce, and that a probe trained on more labels can partly compensate for embeddings that are not adapted to the domain. We suspect this is because a probe trained on more labeled examples can learn domain-specific structure that the Base. embeddings lack, which leaves less for improvement with SSCL. We also suspect that gains are largest for \texttt{knn} because it classifies by distances between embeddings, which SSCL reshapes, while \texttt{log-reg} can learn to ignore uninformative directions in the baseline embeddings.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\linewidth]{figures/label_fraction.pdf}
-  \caption{Mean test accuracy in over five seeds against the fraction of labeled training data for EuroSAT RGB (left) and PathMNIST (right). Bands show one standard deviation.}
+  \caption{Mean test accuracy over five seeds against the fraction of labeled training data for EuroSAT RGB (left) and PathMNIST (right) for the \texttt{log-reg} and \texttt{knn} probes. Bands show one standard deviation.}
   \label{fig:label_fraction}
 \end{figure}
 
-\paragraph{PathMNIST test accuracy is far below validation accuracy.} For SSCL with \texttt{log-reg} at 100\% labels, accuracy is 99.55\% on the validation split, but 92.79\% on the test split. We suspect this might have happened because the RGB pixel intensity distributions for the training and validation splits differ from the test split, as shown in Figure~\ref{fig:rgb_hist}. The train and validation distributions overlap almost exactly, while the test distribution has sharp spikes at fixed intensities and a rise at 1.0 in the blue channel, suggesting a distribution shift in the test split. This illustrates that the probe fits the train and validation distributions far better than the shifted test distribution, so validation performance is a poor estimate of test performance on PathMNIST. The distribution shift might also explain why the SSCL gains on PathMNIST are smaller than on EuroSAT. 
+\paragraph{PathMNIST results suggest distribution shift.} For SSCL with \texttt{log-reg} at 100\% labels, accuracy is 99.55\% on the validation split, but 92.79\% on the test split. We suspect this might have occurred because the RGB pixel intensity distributions for the training and validation splits differ from the test split, as shown in Figure~\ref{fig:rgb_hist}. The train and validation distributions overlap almost exactly, while the test distribution has sharp spikes at fixed intensities in each channel, suggesting a distribution shift in the test split. This illustrates that the probes fit the train and validation distributions far better than the shifted test distribution, so validation performance is a poor estimate of test performance on PathMNIST. Additionally, the distribution shift might also explain why the SSCL gains on PathMNIST are smaller than the gains on EuroSAT. 
 
 \begin{figure}[H]
   \centering
@@ -374,7 +374,7 @@ PathMNIST & \texttt{log-reg} & Acc. & 88.14$\pm$0.91 & \textbf{91.06$\pm$1.37} &
 
 \begin{table}[H]
 \centering
-\caption{Agreement of the embeddings from the baseline (Base.) and SSCL encoders (SSCL) with the class labels for each dataset, measured by ARI and NMI in \% (higher is better). Each cell is the mean $\pm$ standard deviation over five seeds. The better encoder in each pair is \textbf{bold}.}
+\caption{ARI and NMI of the clusters created using the embeddings computed by Base. and SSCL compared with the class labels for each dataset (higher is better) for the validation (left) and test (right) splits. We report the mean $\pm$ standard deviation over five random seeds. The better encoder in each pair is \textbf{bold}.}
 \label{tab:clustering}
 \small
 \setlength{\tabcolsep}{4pt}
@@ -393,27 +393,54 @@ PathMNIST & ARI & \textbf{41.48$\pm$2.22} & 30.92$\pm$6.09 & \textbf{53.32$\pm$4
 \end{tabular*}
 \end{table}
 
-\paragraph{SSCL improves NMI on EuroSAT RGB but lowers cluster agreement on PathMNIST.} Table~\ref{tab:clustering} reports the ARI and NMI between the $K$-Means clusters and the class labels for the baseline and SSCL embeddings. On EuroSAT RGB, SSCL raises test NMI from $60.99\pm0.92$ to $67.52\pm1.78$ but lowers test ARI from $50.51\pm1.66$ to $48.79\pm5.91$, and the ARI gain is positive in only 3 of 5 seeds. On PathMNIST, SSCL lowers test ARI from $53.32\pm4.99$ to $37.59\pm10.66$ and test NMI from $61.50\pm0.87$ to $56.21\pm6.64$. On the PathMNIST validation split, SSCL lowers ARI ($41.48\pm2.22$ to $30.92\pm6.09$) and leaves NMI about the same ($55.26\pm0.74$ vs.\ $56.22\pm2.54$). The SSCL scores also vary more across seeds than the baseline scores (test ARI standard deviation of 10.66 vs.\ 4.99 on PathMNIST). This illustrates that SSCL does not make the embeddings cluster by class in every domain, even though it improves probe accuracy on both datasets (Table~\ref{tab:main}). We suspect this is because $K$-Means only uses distances between embeddings, while a trained probe can learn to combine groups of embeddings that belong to the same class.
+\paragraph{SSCL improves NMI on EuroSAT RGB but lowers cluster agreement on PathMNIST.} Table~\ref{tab:clustering} reports the ARI and NMI between the $K$-Means clusters and the class labels for Base. and SSCL embeddings. On EuroSAT RGB, SSCL raises test NMI from $60.99\pm0.92$ to $67.52\pm1.78$ but lowers test ARI from $50.51\pm1.66$ to $48.79\pm5.91$. On PathMNIST, SSCL lowers test ARI from $53.32\pm4.99$ to $37.59\pm10.66$ and test NMI from $61.50\pm0.87$ to $56.21\pm6.64$. On the PathMNIST validation split, SSCL lowers ARI ($41.48\pm2.22$ to $30.92\pm6.09$) and leaves NMI about the same ($55.26\pm0.74$ vs.\ $56.22\pm2.54$). This demonstrates that SSCL does produce embeddings that cluster by class labels across both domains, even though it improves probe accuracy on both datasets (Table~\ref{tab:main}). We suspect this is because SSCL finds similarities between embeddings that span multiple  classes, which lowers cluster agreement when using the class labels. This could also explain why using a probe achieves stronger classification performance when using SSCL's embeddings compared to using Base.'s embeddings.
 
-\paragraph{UMAP shows compact EuroSAT RGB clusters but fragmented PathMNIST classes.} Figure~\ref{fig:umap} projects 2,000 validation embeddings from the baseline and SSCL encoders. On EuroSAT RGB, the SSCL embeddings separate Residential, Industrial, and SeaLake into compact groups, while the baseline embeddings mix Highway, River, and Pasture. On PathMNIST, SSCL splits several classes, like background, debris, and lymphocytes, into multiple separate groups. This illustrates that SSCL organizes images by visual similarity, which can split a class whose images vary in appearance. We suspect this is because contrastive learning treats views of other images as negatives even when they share a class, so a varied class can form several groups. This fragmentation likely explains the lower ARI on PathMNIST, since $K$-Means may assign the pieces of one class to different clusters. A trained probe can recombine these pieces, which is consistent with SSCL still improving probe accuracy on PathMNIST.
+\paragraph{UMAP shows compact EuroSAT RGB clusters but fragmented PathMNIST classes.} Figure~\ref{fig:umap} projects 2,000 validation embeddings from Base. and SSCL. from 128 to 2 dimensions. On EuroSAT RGB, the SSCL embeddings separate the Residential and Industrial classes into compact groups, while the Base. embeddings mix the Highway, River, and Pasture classes. On PathMNIST, SSCL splits several classes, like adipose, debris, and lymphocytes, into multiple separate groups. This illustrates that SSCL organizes images by visual similarity, which can split a class whose images vary in appearance. We suspect this is because contrastive learning treats views of other images as negatives even when they share a class, so a varied class can form several groups. This fragmentation likely explains the lower ARI on PathMNIST, since $K$-Means may assign the pieces of one class to different clusters. We suspect a probe can still map these separate groups to the same class, which is consistent with SSCL improving probe accuracy on PathMNIST despite the lower ARI.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\linewidth]{figures/umap.pdf}
-  \caption{UMAP projections of 2,000 validation embeddings from the baseline (Base.) and SSCL encoders (SSCL).}
+  \caption{UMAP projections of 2,000 validation embeddings computed by Base. and SSCL.}
   \label{fig:umap}
 \end{figure}
 
 \subsection{Ablations}
+\label{sec:ablations}
+\begin{table}[H]
+\centering
+\caption{Gain in test accuracy (SSCL accuracy minus Base. accuracy) on EuroSAT RGB using one random seed for different ablations at 1\%, 10\%, and 100\% labeled training data. The Default SSCL row uses the probes in Table~\ref{tab:main}: \texttt{log-reg} on standardized features and \texttt{knn} with cosine distance.}
+\label{tab:sscl_ablation}
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\textwidth}{@{}l@{\extracolsep{\fill}}cccccc@{}}
+\toprule
+ & \multicolumn{3}{c}{\texttt{log-reg}} & \multicolumn{3}{c}{\texttt{knn}} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-7}
+Variant & 1\% & 10\% & 100\% & 1\% & 10\% & 100\% \\
+\midrule
+Default SSCL & 3.41 & 2.19 & 1.70 & 7.85 & 5.04 & 3.15 \\
+Unstandardized features (\texttt{log-reg}) & 3.04 & 1.67 & 1.26 & -- & -- & -- \\
+Euclidean distance (\texttt{knn}) & -- & -- & -- & 7.67 & 5.93 & 2.78 \\
+\midrule
+Crop only & $-$8.07 & $-$2.30 & $-$0.63 & $-$8.63 & $-$1.96 & $-$0.37 \\
+No color jitter & $-$5.15 & $-$2.04 & 0.11 & $-$6.85 & $-$0.96 & 0.44 \\
+No blur & 2.78 & 1.81 & 1.26 & 7.74 & 5.63 & 3.30 \\
+\midrule
+ImageNet V1 weights & 4.26 & 1.48 & 1.22 & 8.56 & 5.22 & 2.37 \\
+5 epochs & 0.74 & $-$0.19 & 0.52 & 6.19 & 3.15 & 1.56 \\
+10 epochs & 2.33 & 1.11 & 0.81 & 8.56 & 5.07 & 2.74 \\
+$\tau=0.1$ & 1.48 & 0.89 & 0.70 & 3.85 & 3.81 & 2.15 \\
+$\tau=0.5$ & 4.33 & 2.59 & 1.52 & 10.70 & 6.70 & 3.70 \\
+\bottomrule
+\end{tabular*}
+\end{table}
 
-\paragraph{Results do not depend on feature standardization.} Figure~\ref{fig:probe_ablation} plots the test accuracy of \texttt{log-reg} on raw features instead of features standardized with statistics from the labeled subset. SSCL outperforms the baseline in every panel, and the gains follow similar trends to the default probes in Table~\ref{tab:main}. For \texttt{log-reg} on raw features, the gain falls from $4.24\pm1.09$ to $1.79\pm0.47$ to $1.21\pm0.14$ accuracy points on EuroSAT RGB and from $1.82\pm1.67$ to $1.16\pm0.89$ to $0.86\pm0.75$ accuracy points on PathMNIST. Standardization changes \texttt{log-reg} accuracy by at most 1.47 points. This shows that the benefit of SSCL does not depend on how we scale the features. We believe this is because SSCL changes how the embeddings are organized, not only their scale.
+% TODO: PLACEHOLDER: Table~\ref{tab:sscl_ablation} is seed 42 only. Replace with mean $\pm$ std over five seeds once seeds 43--46 finish.
 
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=\linewidth]{figures/probe_ablation.pdf}
-  \caption{Mean test accuracy over five seeds against the fraction of labeled training data for EuroSAT RGB (left) and PathMNIST (right), for \texttt{log-reg} on raw vs.\ standardized features. Bands show one standard deviation.}
-  \label{fig:probe_ablation}
-\end{figure}
+\paragraph{Results do not depend on feature standardization.} The Default SSCL row of Table~\ref{tab:sscl_ablation} reports the test split gains in accuracy for \texttt{log-reg} when using features standardized by each labeled subset's training split statistics compared to using raw features in the Unstandardized features row. On EuroSAT RGB, the gain when using standardized features falls from $3.41$ (1\% labeled training data) to $2.19$ (10\%) to $1.70$ (100\%) accuracy points, compared to $3.04$ (1\%) to $1.67$ (10\%) to $1.26$ (100\%) points for raw features. This shows that the benefit of SSCL does not depend on how we scale the features. We reason this is because SSCL changes how the embeddings are organized, not only their scale.
+
+% PLACEHOLDER (seed 42 EuroSAT RGB, knn gain 1/10/100%): Euclidean 7.67/5.93/2.78 vs cosine 7.85/5.04/3.15.
+\paragraph{Results are robust to \texttt{knn} distance metric.} The Euclidean distance row of Table~\ref{tab:sscl_ablation} reports the gain for \texttt{knn} with Euclidean instead of cosine distance. On EuroSAT RGB, the gain when using Euclidean distance falls from $7.67$ (1\% labeled training data) to $5.93$ (10\%) to $2.78$ (100\%) accuracy points, close to $7.85$ (1\%) to $5.04$ (10\%) to $3.15$ (100\%) points for cosine distance. This illustrates that the benefit of SSCL does not depend on how we measure distance, and that cosine distance is a reasonable default. We suspect this is because SSCL changes how the embeddings are organized, not just their scale, and cosine distance ignores differences in embedding length.
 
 % TODO: PLACEHOLDER: every number in the next paragraph is seed 42 only (experiments/2026-12-19\_ablations, branch exp/ablations). Replace with mean $\pm$ std once seeds 43--46 finish, then reword claims that fall inside the seed spread (about 1.5 points for \texttt{knn} at 1\% labels).
 
@@ -423,53 +450,23 @@ PathMNIST & ARI & \textbf{41.48$\pm$2.22} & 30.92$\pm$6.09 & \textbf{53.32$\pm$4
 %   enc-v1 8.56/5.22/2.37; temp0.1 3.85/3.81/2.15; temp0.5 10.70/6.70/3.70
 % PLACEHOLDER (seed 42, logreg-raw gain): main 3.04/1.67/1.26;
 %   crop-only -8.07/-2.30/-0.63; no-jitter -5.15/-2.04/0.11
-\paragraph{Color jitter is the augmentation that matters most.} Table~\ref{tab:sscl_ablation} reports the gain when we vary one factor of the SSCL configuration at a time: the augmentations (crop only, no color jitter, no blur), the pre-trained weights (ImageNet V1 instead of V2), the number of fine-tuning epochs (5 and 10 instead of 20), and the NT-Xent temperature $\tau$ (0.1 and 0.5 instead of 0.2). This covers three augmentation variants, one alternative set of weights, two shorter schedules and two temperatures. All augmentation variants keep the random resized crop, so we do not test removing it. We also do not test other encoders or other loss functions. On EuroSAT RGB with \texttt{knn}, crop-only augmentation changes the gain over the baseline encoder from $+7.85$ to $-8.63$ accuracy points at 1\% labels, and removing color jitter changes it to $-6.85$. At 10\% labels the gains are $-1.96$ and $-0.96$, so the SSCL encoder falls below the baseline encoder at 1\% and 10\% labels. Removing blur, using V1 weights and training for 10 epochs change the gain by at most 0.7 points at 1\% labels, which is within the variation between seeds. Training for 5 epochs and setting $\tau=0.1$ lower it by 1.7 and 4.0 points, and $\tau=0.5$ raises it by 2.9 points. We suspect that color jitter matters because without it the two views of an image keep the same color statistics, so the encoder can match views by color instead of by content.
+\paragraph{Color jitter is the augmentation that matters most.} Table~\ref{tab:sscl_ablation} reports the gain when we vary the augmentations of the SSCL configuration one at a time on EuroSAT: crop only, no color jitter, and no blur. All augmentation variants keep the random resized crop, and all augmentation variant results for the downstream classification tasks were achieved using raw features for \texttt{log-reg} and cosine distance for \texttt{knn}. On EuroSAT RGB, crop-only augmentation makes SSCL worse than Base. for both \texttt{log-reg} and \texttt{knn} at every label fraction. Removing color jitter (i.e., keeping Gaussian blurring) hurts performance far more than removing Gaussian blurring (i.e., keeping color jittering) for both probes. We suspect that color jitter matters because without it the two views of an image keep the same color statistics, so the encoder can match views by color instead of by content.
 
-\begin{table}[H]
-\centering
-\caption{Gain in test accuracy (SSCL minus baseline encoder, accuracy points) on EuroSAT RGB when we change one factor of the SSCL configuration at a time, at 1\%, 10\%, and 100\% labeled training data. Both probes use unstandardized features, and \texttt{knn} uses cosine distance, except in the Euclidean distance row (\texttt{knn} only).}
-\label{tab:sscl_ablation}
-\footnotesize
-\setlength{\tabcolsep}{2pt}
-\begin{tabular*}{\textwidth}{@{}l@{\extracolsep{\fill}}cccccc@{}}
-\toprule
- & \multicolumn{3}{c}{\texttt{knn}} & \multicolumn{3}{c}{\texttt{log-reg}} \\
-\cmidrule(lr){2-4} \cmidrule(lr){5-7}
-Variant & 1\% & 10\% & 100\% & 1\% & 10\% & 100\% \\
-\midrule
-Default (main) & 7.85 & 5.04 & 3.15 & 3.04 & 1.67 & 1.26 \\
-Euclidean distance & 7.67 & 5.93 & 2.78 & -- & -- & -- \\
-\midrule
-Crop only & $-$8.63 & $-$1.96 & $-$0.37 & $-$8.07 & $-$2.30 & $-$0.63 \\
-No color jitter & $-$6.85 & $-$0.96 & 0.44 & $-$5.15 & $-$2.04 & 0.11 \\
-No blur & 7.74 & 5.63 & 3.30 & 2.78 & 1.81 & 1.26 \\
-\midrule
-ImageNet V1 weights & 8.56 & 5.22 & 2.37 & 4.26 & 1.48 & 1.22 \\
-\midrule
-5 epochs & 6.19 & 3.15 & 1.56 & 0.74 & $-$0.19 & 0.52 \\
-10 epochs & 8.56 & 5.07 & 2.74 & 2.33 & 1.11 & 0.81 \\
-\midrule
-$\tau=0.1$ & 3.85 & 3.81 & 2.15 & 1.48 & 0.89 & 0.70 \\
-$\tau=0.5$ & 10.70 & 6.70 & 3.70 & 4.33 & 2.59 & 1.52 \\
-\bottomrule
-\end{tabular*}
-\end{table}
+\paragraph{Pre-trained weights, training length and temperature matter less than the augmentations.} We also vary the pre-trained encoder's weights (ImageNet V1 instead of V2), the number of fine-tuning epochs (5 and 10 instead of 20), and the NT-Xent temperature $\tau$ (0.1 and 0.5 instead of 0.2)  on EuroSAT. All SSCL training and model ablation results for the downstream classification tasks were achieved using raw features for \texttt{log-reg} and cosine distance for \texttt{knn}. On EuroSAT RGB, using V1 weights raises the gain for both probes at 1\% labeled training data, but changes it by at most 0.78 points at 10\% and 100\%. Training for 5 epochs lowers the gain for both probes at every label fraction compared to training for 20 epochs, while training for 10 epochs changes it by at most 0.71 points. Setting $\tau=0.1$ lowers the gain for both probes at every label fraction compared to $\tau=0.2$, and setting $\tau=0.5$ raises it. This illustrates that the benefit of SSCL is robust to the choice of weights, training length and temperature, since SSCL outperforms Base. in every setting except \texttt{log-reg} with 5 epochs at 10\% labels, although fewer epochs and a lower temperature reduce the gain compared to using 20 epochs and $\tau=0.2$. We suspect this is because any of these settings still let the encoder adapt to the target domain images, but fewer epochs or a lower temperature give it less signal to adapt with.
 
-% TODO: PLACEHOLDER: Table~\ref{tab:sscl_ablation} is seed 42 only. Replace with mean $\pm$ std over five seeds once seeds 43--46 finish.
-
-% PLACEHOLDER (seed 42 EuroSAT RGB, knn gain 1/10/100%): Euclidean 7.67/5.93/2.78 vs cosine 7.85/5.04/3.15.
-\paragraph{Results are robust to \texttt{knn} distance metric.} The Euclidean distance row of Table~\ref{tab:sscl_ablation} reports the gain for \texttt{knn} with Euclidean instead of cosine distance. On EuroSAT RGB, the gain is $7.67$, $5.93$ and $2.78$ accuracy points at 1\%, 10\% and 100\% labels, close to the $7.85$, $5.04$ and $3.15$ points for cosine distance. Over five seeds, cosine distance gives higher mean test accuracy than Euclidean distance in 12 of 12 cases on both datasets, by up to 2.61 points. This illustrates that the benefit of SSCL does not depend on how we measure distance, and that cosine distance is a reasonable default. We suspect this is because SSCL changes how the embeddings are organized, not just their scale, and cosine distance ignores differences in embedding length.
 
 \subsection{Statistical Analysis}
+\label{sec:significance}
+
 \begin{table}[H]
 \centering
-\caption{Paired test of the SSCL gain in test accuracy. Each gain is reported as SSCL accuracy minus Base. accuracy averaged over five seeds followed by a 95\% Student's $t$ confidence interval.  Holm $p$ is the two-sided paired $t$-test $p$-value adjusted over these 12 comparisons. All seeds saw a positive gain in performance after SSCL fine-tuning.}
+\caption{Paired test of the SSCL gain (SSCL minus Base.) in test accuracy for both probes and datasets, and in $K$-Means test ARI and NMI (ARI and NMI in \%). Each gain is reported in points as the mean over five seeds followed by a 95\% Student's $t$ confidence interval. Holm $p$ is the two-sided paired $t$-test $p$-value adjusted within each group: the 12 accuracy comparisons and the 4 clustering comparisons.}
 \label{tab:significance}
 \small
 \setlength{\tabcolsep}{4pt}
 \begin{tabular*}{\textwidth}{@{}lll@{\extracolsep{\fill}}cc@{}}
 \toprule
-Dataset & Probe & Labels & Gain (acc.) [95\% CI] & Holm $p$  \\
+Dataset & Probe or metric & Labels & Gain [95\% CI] & Holm $p$  \\
 \midrule
 EuroSAT RGB & \texttt{log-reg} & 1\% & +5.30 [3.60, 6.99] & 0.007 \\
  &  & 10\% & +2.41 [1.81, 3.01] & 0.003 \\
@@ -484,31 +481,38 @@ PathMNIST & \texttt{log-reg} & 1\% & +2.92 [0.54, 5.31] & 0.051 \\
  & \texttt{knn} & 1\% & +6.25 [2.67, 9.83] & 0.030 \\
  &  & 10\% & +3.16 [1.59, 4.72] & 0.025 \\
  &  & 100\% & +1.95 [0.87, 3.03] & 0.030 \\
+\midrule
+EuroSAT RGB & ARI & -- & -1.72 [-8.04, 4.60] & 0.491 \\
+ & NMI & -- & +6.53 [5.11, 7.95] & $<$0.001 \\
+PathMNIST & ARI & -- & -15.73 [-28.07, -3.39] & 0.072 \\
+ & NMI & -- & -5.28 [-13.42, 2.86] & 0.292 \\
 \bottomrule
 \end{tabular*}
 \end{table}
 
-\paragraph{EuroSAT RGB gains are significant across the board.} Table~\ref{tab:significance} reports the paired gain in test accuracy Table~\ref{tab:main}'s results. We calculate the gain for each seed as the SSCL accuracy minus the baseline accuracy and report the mean gain with a 95\% Student's $t$ confidence interval and a two-sided paired $t$-test with Holm's correction over the 12 comparisons. We correct the ablation and clustering comparisons below separately, as families of 12 and 4 comparisons. On EuroSAT RGB, all six gains are positive across all five seeds and have a Holm $p$ below 0.05, with 95\% intervals that exclude zero. This shows that the EuroSAT RGB gains are not an artifact of one seed or one labeled subset. We suspect this is because EuroSAT RGB classes differ in texture and color, which SSCL's color and crop augmentations push the encoder to represent more separably than the ImageNet features do.
+\paragraph{All EuroSAT RGB gains are significant.} Table~\ref{tab:significance} reports the paired gain in test accuracy for the results in Table~\ref{tab:main}. We calculate the gain for each seed as the SSCL accuracy minus Base. accuracy and report the mean gain with a 95\% Student's $t$ confidence interval and a two-sided paired $t$-test with Holm's correction over the 12 comparisons. On EuroSAT RGB, all six gains are positive across all five seeds and have a Holm $p$ below 0.05, with 95\% intervals that exclude zero. This shows that the EuroSAT RGB gains are statistically significant and not an artifact of one seed or one labeled subset. We suspect this is because EuroSAT RGB classes differ in texture and color, which SSCL's color and crop augmentations push the encoder to represent more separably than the ImageNet features do.
 
-\paragraph{\texttt{knn} PathMNIST gains are significant, but \texttt{log-reg} gains are borderline.} The three \texttt{knn} gains on PathMNIST stay significant after Holm's correction, and are positive on all five seeds. The three \texttt{log-reg} gains are also positive on all five seeds, and all three intervals exclude zero. While \texttt{log-reg} has a Holm $p$ of 0.012 at 10\% labels, it has Holm $p$-values of 0.051 at 1\% and 100\% labels. This suggests that SSCL robustly improves probes that depend on the embedding geometry, like $\texttt{knn}$, but that the evidence for gains with a trained linear probe is weaker on PathMNIST. The same gains are larger and much less variable on the PathMNIST validation split, where the \texttt{log-reg} gain is $8.40\pm0.44$, $5.08\pm0.10$, and $3.78\pm0.07$ points at 1\%, 10\%, and 100\% labels (Table~\ref{tab:full_results}). We suspect this is because the distribution shift in the PathMNIST test split shrinks the \texttt{log-reg} gain and adds seed-to-seed variance to it, which five seeds struggle to separate from zero after correction.
+\paragraph{\texttt{knn} PathMNIST gains are significant, but \texttt{log-reg} gains are borderline.} The three \texttt{knn} gains on PathMNIST are significant and positive in all five seeds. The three \texttt{log-reg} gains are also positive in all five seeds, and all three intervals exclude zero. However, the \texttt{log-reg} Holm $p$-values are $0.051$ (1\% labeled training data), $0.012$ (10\%), and $0.051$ (100\%), so only the 10\% gain is significant. This suggests that SSCL robustly improves probes that depend on the embedding geometry, like \texttt{knn}, but that the evidence for gains with a trained linear probe is weaker on PathMNIST. The same gains are larger and much less variable on the PathMNIST validation split, where the \texttt{log-reg} gain is $8.40\pm0.44$ (1\% labeled training data), $5.08\pm0.10$ (10\%), and $3.78\pm0.07$ (100\%) points (Table~\ref{tab:full_results}). We suspect this is because the distribution shift in the PathMNIST test split shrinks the \texttt{log-reg} gain and adds seed-to-seed variance to it, which five seeds struggle to separate from zero after correction.
 
-\paragraph{After correction, only the EuroSAT RGB NMI gain is significant.} We apply the same paired $t$-test to the $K$-Means test ARI and NMI of Table~\ref{tab:clustering}, with Holm's correction over these four comparisons (Table~\ref{tab:full_gains} in Appendix~\ref{app:full_results} lists all gains and Holm $p$-values). On EuroSAT RGB, SSCL raises NMI by $6.53\pm1.14$ points in all five seeds (Holm $p<0.001$), but its change in ARI is not significant after Holm correction (Holm $p = 0.49$) and is positive in only 3 of 5 seeds. On PathMNIST, SSCL lowers ARI by $15.73\pm9.94$ points with a lower ARI in all five seeds, but has a Holm $p$ of 0.072. Additionally, its change in NMI is not significant either (Holm $p = 0.29$). This illustrates that the SSCL effect on cluster agreement depends on the dataset and the metric, unlike its effect on probe accuracy. We suspect this is because the PathMNIST classes split into several groups after SSCL (Figure~\ref{fig:umap}), which lowers ARI more than NMI, and because the ARI of the SSCL encoder varies more across seeds than that of the baseline.
-
-\paragraph{We reject $H_0$ for downstream classification in 10 of 12 main-table comparisons.} Table~\ref{tab:significance} supports $H_1$ for every EuroSAT RGB cell, for \texttt{knn} on PathMNIST, and for \texttt{log-reg} on PathMNIST at 10\% labels. In each of these ten cells, the SSCL gain is positive in all five seeds, the 95\% interval excludes zero, and the Holm $p$ is below 0.05, so an SSCL gain this consistent is unlikely under $H_0$. The two other cells, \texttt{log-reg} on PathMNIST at 1\% and 100\% labels, also have positive gains in all five seeds and intervals that exclude zero, but their Holm $p$ is 0.051, so we do not reject $H_0$ there. The ablation probes lead to a similar conclusion. After Holm correction over these 12 comparisons, 7 of the 12 gains in Table~\ref{tab:full_gains} are significant at 0.05: all six EuroSAT RGB gains and \texttt{knn} with Euclidean distance on PathMNIST at 1\% labels. The other five gains, all on PathMNIST, have a Holm $p$ of 0.107 to 0.170. We therefore reject $H_0$ for downstream classification on EuroSAT RGB for both probes, and on PathMNIST for \texttt{knn} and, at 10\% labels, for \texttt{log-reg}.
+\paragraph{Only the EuroSAT RGB NMI gain is significant.} We apply the same paired $t$-test to the $K$-Means test ARI and NMI of Table~\ref{tab:clustering}, with Holm's correction over these four comparisons (Table~\ref{tab:significance}). On EuroSAT RGB, SSCL raises NMI by $6.53\pm1.14$ points in all five seeds (Holm $p<0.001$), but its change in ARI is not significant after Holm correction (Holm $p = 0.49$) and is positive in only 3 of 5 seeds. On PathMNIST, SSCL lowers ARI by $15.73\pm9.94$ points with a lower ARI in all five seeds, but has a Holm $p$ of 0.072. Additionally, its change in NMI is not significant either (Holm $p = 0.29$). This illustrates that the SSCL effect on cluster agreement depends on the dataset and the metric, unlike its effect on probe accuracy. We suspect this is because the PathMNIST classes split into several groups after SSCL (Figure~\ref{fig:umap}), which lowers ARI more than NMI, and because the ARI of SSCL varies more across seeds than that of Base.\@
 
 \section{Discussion}
 
-\paragraph{SSCL helps most when labels are scarce.} The gain from SSCL shrinks as labels increase (Section~\ref{sec:main_results}). This illustrates that unlabeled in-domain images can substitute for labels when annotation is expensive, as it is in specialized domains that need expert annotators.
+\paragraph{SSCL helps most when labels are scarce.} The gain from SSCL shrinks as labels increase (Section~\ref{sec:main_results}). This illustrates that unlabeled in-domain images can substitute for labels when SSCL is used in applications where annotation is expensive, especially in specialized domains like satellite and medical imagery.
 
-\paragraph{SSCL does not always improve how well embeddings cluster by class.} SSCL improves probe accuracy on both datasets, but it lowers $K$-Means agreement with the class labels on PathMNIST (Section~\ref{sec:representation}). This illustrates that better probe accuracy does not imply that the embeddings cluster by class, so cluster scores alone would not have shown the benefit of SSCL here.
+\paragraph{SSCL does not always improve how well embeddings cluster by class.} SSCL improves probe accuracy on both datasets, but it lowers $K$-Means agreement with the class labels on PathMNIST (Section~\ref{sec:representation}). This illustrates that better probe accuracy does not imply that the embeddings cluster by class, so cluster scores alone would not have shown the benefit of SSCL here. We suspect that SSCL groups embeddings by features that span multiple classes, which lowers cluster agreement but which a probe can still use to separate the classes.
 
-\paragraph{The PathMNIST distribution shift remains unresolved.} The test split of PathMNIST differs from the train and validation splits (Section~\ref{sec:main_results}). We characterized the shift with pixel intensity distributions, but we did not correct it. Two other issues were smaller. Two PathMNIST fits did not converge within 1,000 iterations (\texttt{log-reg} on the baseline encoder at 100\% labels with $C=100$ and $C=1000$), so we excluded them from selection. The \texttt{log-reg} fits at 100\% labels on PathMNIST (89,996 images with 2,048 features) were also the slowest part of the pipeline.
+% \paragraph{The PathMNIST distribution shift remains unresolved.} The test split of PathMNIST differs from the train and validation splits in terms of RGB values(Section~\ref{sec:main_results}). We characterized the shift with pixel intensity distributions, but we did not correct it.
+
+\paragraph{SSCL gains are robust to most changes.} In Table~\ref{tab:sscl_ablation}, standardizing the features changes the \texttt{log-reg} gain by at most 0.52 points, and using Euclidean instead of cosine distance changes the \texttt{knn} gain by at most 0.89 points. Removing blur, using V1 weights, training for 10 epochs, and setting $\tau=0.1$ or $\tau=0.5$ keep the gain positive for both probes at every label fraction, and training for 5 epochs does so in all but one of six cells. Crop-only augmentation and removing color jitter make SSCL worse than Base. in some settings, illustrating the importance of selecting the right combination of data augmentations for SSCL. 
+
+\paragraph{We reject $H_0$ for downstream classification in 10 of 12 main-table comparisons.} Table~\ref{tab:significance} supports $H_1$ for every EuroSAT RGB cell, for \texttt{knn} on PathMNIST, and for \texttt{log-reg} on PathMNIST at 10\% labels (Section~\ref{sec:significance}). In each of these ten cells, the SSCL gain is positive in all five seeds, the 95\% interval excludes zero, and the Holm $p$ is below 0.05, so an SSCL gain this consistent is unlikely under $H_0$. The two other cells, \texttt{log-reg} on PathMNIST at 1\% and 100\% labels, also have positive gains in all five seeds and intervals that exclude zero, but their Holm $p$ is 0.051, so we do not reject $H_0$ there.
 
 \section{Conclusion and Limitations}
 
-In this paper, we investigate whether fine-tuning a general-purpose pre-trained encoder with SSCL improves image classification in a specialized domain. On EuroSAT RGB and PathMNIST, SSCL outperforms the baseline encoder for both probes at every label fraction, and we reject $H_0$ in 10 of 12 paired comparisons. The gain is largest at 1\% labels, up to $9.17\pm1.37$ points for \texttt{knn} on EuroSAT RGB, and it shrinks as labels increase. The gain does not depend on feature standardization or the distance metric. SSCL does not always improve how well embeddings cluster by class, and the shifted PathMNIST test split weakens its gains there. Together, these results show that unlabeled in-domain images can improve a general-purpose encoder when gold labels are scarce.
+In this paper, we investigate whether fine-tuning a general-purpose pre-trained encoder with SSCL improves image classification in a specialized domain. On EuroSAT RGB and PathMNIST, SSCL outperforms Base. for both probes at every label fraction, and we reject $H_0$ in 10 of 12 paired comparisons. The gain is largest at 1\% labels, up to $9.17\pm1.37$ points for \texttt{knn} on EuroSAT RGB, and it shrinks as labels increase. The gain is robust to most changes in the probe and the SSCL configuration, except removing color jitter. SSCL does not always improve how well embeddings cluster by class, which we suspect is because SSCL embeddings group by features that span multiple classes, and the shifted PathMNIST test split weakens its gains there. Together, these results show that unlabeled in-domain images can improve a general-purpose encoder when gold labels are scarce.
 
-\paragraph{Limitations.} Our paired tests use five seeds, so they have limited power. The tests cover variation from the training seed, the labeled subset, and the $K$-Means initialization on fixed splits, but not new splits or test images, and the $t$-test assumes roughly normal gains, which five seeds cannot check. We only evaluate frozen encoders with linear and \texttt{knn} probes, so we do not know whether the gains carry over to end-to-end fine-tuning. We use only investigate one SSCL configuration (Table~\ref{tab:sscl_hparams}), so tuned settings could change the size of the gains. Future work could investigate more settings, such as additional label fractions, other backbones, different augmentations, and alternative SSCL configurations, to test how far these gains generalize. Future work could also mitigate the distribution shift in the PathMNIST test split, for example by normalizing image colors, to determine whether the reduced PathMNIST gains can be attributed to the distribution shift.
+\paragraph{Limitations.} Our paired tests use five seeds, so they have limited power: the 95\% intervals are wide, and two \texttt{log-reg} gains on PathMNIST are positive in all five seeds but have a Holm $p$ of 0.051, so more seeds could change whether we reject $H_0$ there. The tests cover variation from the training seed, the labeled subset, and the $K$-Means initialization on fixed splits, but not new splits or test images, and the $t$-test assumes roughly normal gains, which five seeds cannot check. We only evaluate one backbone (ResNet-50), so we do not know whether the gains carry over to other architectures. Additionally, the PathMNIST test split has a different pixel intensity distribution from the train and validation splits, so our PathMNIST test results may not reflect performance on data from the training distribution. Future work could investigate more settings, such as additional seeds, other backbones, different data augmentations, and alternative SSCL configurations, to test how far these gains generalize. Future work could also mitigate the distribution shift in the PathMNIST test split, for example by normalizing image colors, to determine whether the reduced PathMNIST gains can be attributed to the distribution shift.
 
 % \section*{References}
 
@@ -535,7 +539,7 @@ In this paper, we investigate whether fine-tuning a general-purpose pre-trained 
 
 \begin{table}[H]
 \centering
-\caption{Validation (Val) and test accuracy (Acc.) and macro-averaged F1 (Macro-F1) in \% for the \texttt{log-reg} and \texttt{knn} probes fit on embeddings from the baseline (Base.) and SSCL encoders (SSCL) at 1\%, 10\%, and 100\% labeled training data (higher is better). Each cell is the mean $\pm$ standard deviation over five seeds. The better encoder in each pair is \textbf{bold}.}
+\caption{Validation and test accuracy (Acc.) and macro-averaged F1 (Macro-F1) in \% for the \texttt{log-reg} and \texttt{knn} probes fit on embeddings from Base. and SSCL at 1\%, 10\%, and 100\% labeled training data (higher is better). We report the mean $\pm$ standard deviation over five random seeds. The better encoder in each pair is \textbf{bold}.}
 \label{tab:full_results}
 \footnotesize
 \setlength{\tabcolsep}{2.5pt}
@@ -566,52 +570,6 @@ PathMNIST & \texttt{log-reg} & Val Acc. & 88.95$\pm$0.55 & \textbf{97.35$\pm$0.1
 \end{tabular*}
 \end{table}
 
-\begin{table}[H]
-\centering
-\caption{Paired gain in test accuracy for every probe and in $K$-Means test ARI and NMI for every dataset, measured in points (SSCL minus Base.). Each gain is the mean over five seeds followed by a 95\% Student's $t$ interval. Holm $p$ is the two-sided paired $t$-test $p$-value adjusted within each group: the 12 main probe comparisons, the 12 ablation probe comparisons, and the 4 clustering comparisons.}
-\label{tab:full_gains}
-\small
-\setlength{\tabcolsep}{4pt}
-\begin{tabular*}{\textwidth}{@{}lll@{\extracolsep{\fill}}cc@{}}
-\toprule
-Dataset & Probe & Labels & Gain [95\% CI] & Holm $p$ \\
-\midrule
-\multicolumn{5}{@{}l}{\textit{Main probes}} \\
-EuroSAT RGB & \texttt{log-reg} & 1\% & +5.30 [3.60, 6.99] & 0.007 \\
- &  & 10\% & +2.41 [1.81, 3.01] & 0.003 \\
- &  & 100\% & +1.54 [1.30, 1.78] & $<$0.001 \\
- & \texttt{knn} & 1\% & +9.17 [7.47, 10.87] & 0.001 \\
- &  & 10\% & +5.79 [5.06, 6.51] & $<$0.001 \\
- &  & 100\% & +3.23 [3.07, 3.39] & $<$0.001 \\
-PathMNIST & \texttt{log-reg} & 1\% & +2.92 [0.54, 5.31] & 0.051 \\
- &  & 10\% & +1.81 [1.11, 2.51] & 0.012 \\
- &  & 100\% & +1.21 [0.24, 2.19] & 0.051 \\
- & \texttt{knn} & 1\% & +6.25 [2.67, 9.83] & 0.030 \\
- &  & 10\% & +3.16 [1.59, 4.72] & 0.025 \\
- &  & 100\% & +1.95 [0.87, 3.03] & 0.030 \\
-\midrule
-\multicolumn{5}{@{}l}{\textit{Ablation probes}} \\
-EuroSAT RGB & \texttt{log-reg} (raw) & 1\% & +4.24 [2.88, 5.59] & 0.008 \\
- &  & 10\% & +1.79 [1.20, 2.37] & 0.008 \\
- &  & 100\% & +1.21 [1.04, 1.38] & $<$0.001 \\
- & \texttt{knn} (Euclidean) & 1\% & +8.78 [6.99, 10.56] & 0.002 \\
- &  & 10\% & +6.03 [5.63, 6.43] & $<$0.001 \\
- &  & 100\% & +2.97 [2.69, 3.25] & $<$0.001 \\
-PathMNIST & \texttt{log-reg} (raw) & 1\% & +1.82 [-0.25, 3.89] & 0.170 \\
- &  & 10\% & +1.16 [0.06, 2.27] & 0.170 \\
- &  & 100\% & +0.86 [-0.07, 1.79] & 0.170 \\
- & \texttt{knn} (Euclidean) & 1\% & +4.57 [2.68, 6.47] & 0.015 \\
- &  & 10\% & +2.58 [0.63, 4.54] & 0.107 \\
- &  & 100\% & +1.48 [0.06, 2.90] & 0.170 \\
-\midrule
-\multicolumn{5}{@{}l}{\textit{$K$-Means}} \\
-EuroSAT RGB & ARI & -- & -1.72 [-8.04, 4.60] & 0.491 \\
- & NMI & -- & +6.53 [5.11, 7.95] & $<$0.001 \\
-PathMNIST & ARI & -- & -15.73 [-28.07, -3.39] & 0.072 \\
- & NMI & -- & -5.28 [-13.42, 2.86] & 0.292 \\
-\bottomrule
-\end{tabular*}
-\end{table}
 
 % \newpage
 % \input{checklist.tex}

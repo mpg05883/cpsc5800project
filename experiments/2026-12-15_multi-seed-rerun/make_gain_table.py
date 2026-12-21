@@ -2,9 +2,10 @@
 
 Reads ``results/significance.csv`` (written by ``analyze_significance.py``).
 Each row is the mean paired gain (SSCL minus Base., percentage points) with
-its 95% t interval and the Holm-adjusted p-value of its family: the main
-probes (``p_holm``), the ablation probes (``p_holm_ablation``) or K-Means
-(``p_holm_cluster``). Macro-F1 cells belong to no Holm family and are left out.
+its 95% t interval and the Holm-adjusted p-value of the main probes
+(``p_holm``). The ablation probes are reported for seed 42 only and the
+K-Means rows are in the significance table, so both are left out.
+Macro-F1 cells belong to no Holm family and are left out.
 """
 
 import argparse
@@ -14,10 +15,8 @@ import pandas as pd
 
 DATASETS = {"eurosat": "EuroSAT RGB", "pathmnist": "PathMNIST"}
 PROBES = [
-    ("logreg-scaled", "\\texttt{log-reg}", "p_holm"),
-    ("knn-cosine", "\\texttt{knn}", "p_holm"),
-    ("logreg-raw", "\\texttt{log-reg} (raw)", "p_holm_ablation"),
-    ("knn-euclidean", "\\texttt{knn} (Euclidean)", "p_holm_ablation"),
+    ("logreg-scaled", "\\texttt{log-reg} (standardized)", "p_holm"),
+    ("knn-cosine", "\\texttt{knn} (cosine)", "p_holm"),
 ]
 FRACTIONS = [0.01, 0.1, 1.0]
 
@@ -42,10 +41,7 @@ def main() -> None:
     probes = table[
         (table.kind == "classification") & (table.metric == "accuracy")
     ]
-    for block, label in (
-        ("main", "Main probes"),
-        ("ablation", "Ablation probes"),
-    ):
+    for block, label in (("main", "Main probes"),):
         print(f"\\multicolumn{{5}}{{@{{}}l}}{{\\textit{{{label}}}}} \\\\")
         for dataset, name in DATASETS.items():
             first = True
@@ -67,22 +63,6 @@ def main() -> None:
                         holm_text(row[column]),
                     ]
                     print(" & ".join(cells) + " \\\\")
-        print("\\midrule")
-    print("\\multicolumn{5}{@{}l}{\\textit{$K$-Means}} \\\\")
-    clusters = table[table.kind == "clustering"]
-    for dataset, name in DATASETS.items():
-        for i, metric in enumerate(("ari", "nmi")):
-            row = clusters[
-                (clusters.dataset == dataset) & (clusters.metric == metric)
-            ].iloc[0]
-            cells = [
-                name if i == 0 else "",
-                metric.upper(),
-                "--",
-                gain_text(row, 100.0),
-                holm_text(row.p_holm_cluster),
-            ]
-            print(" & ".join(cells) + " \\\\")
 
 
 if __name__ == "__main__":
