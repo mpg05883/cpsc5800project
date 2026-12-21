@@ -136,6 +136,18 @@ mkdir -p experiments/2026-12-19_ablations/logs
 SEED=43 REAL=1 sbatch cli/2026-12-19_ablations/ablations.sh
 ```
 
+Run the same 8 variants on PathMNIST (seed 42). One PathMNIST SSCL run
+takes about 4.2 h, so a run plus its probes does not fit the 6 h `gpu_devel`
+limit. `ablations_pathmnist.sh` requests 2 GPUs on the `gpu` partition for
+23:29:00 and 86G (numbers from W&B are in its header). Results go to
+`results/pathmnist/`:
+
+```bash
+mkdir -p experiments/2026-12-19_ablations/logs
+sbatch --test-only cli/2026-12-19_ablations/ablations_pathmnist.sh
+REAL=1 sbatch cli/2026-12-19_ablations/ablations_pathmnist.sh
+```
+
 Slurm opens the log files before the script runs, so the `mkdir` must come
 first. A rerun also moves stale checkpoints of a failed variant aside.
 

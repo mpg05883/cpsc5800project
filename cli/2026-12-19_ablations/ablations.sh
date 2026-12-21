@@ -9,6 +9,9 @@
 # 2026-11-25_resnet50-sscl. For seeds 43-46 it is the multi-seed rerun.
 # One job runs one seed, so two seeds do not fit in the 6 h limit. Other
 # seeds write to results/seed<SEED>/. Seed 42 keeps results/.
+# DATASET=pathmnist runs the same variants on PathMNIST and writes to
+# results/pathmnist/. Submit that with ablations_pathmnist.sh, which holds
+# the header it needs (gpu partition, 2 GPUs, about 23.5 h).
 #
 # Time limit, from W&B (EuroSAT, 20 epochs; see the experiment README):
 #   SSCL 3,279 s per 20 epochs (mean of seeds 43-46), so 164 s per epoch.
@@ -44,7 +47,11 @@ set -euo pipefail
 experiment="2026-12-19_ablations"
 sscl_experiment="2026-11-25_resnet50-sscl"
 probe_experiment="2026-12-03_probe-full-labels"
-dataset="eurosat"
+dataset="${DATASET:-eurosat}"
+if [[ "$dataset" != eurosat && "$dataset" != pathmnist ]]; then
+    echo "DATASET must be eurosat or pathmnist, got: ${dataset}" >&2
+    exit 1
+fi
 seed="${SEED:-42}"
 if [[ ! "$seed" =~ ^[0-9]+$ ]]; then
     echo "SEED must be a non-negative integer, got: ${seed}" >&2
@@ -71,6 +78,9 @@ worker_variants=(
 
 data_root="${DATA_ROOT:-$PWD/data}"
 results="experiments/${experiment}/results"
+if [[ "$dataset" != eurosat ]]; then
+    results="${results}/${dataset}"
+fi
 if [[ "$seed" != 42 ]]; then
     results="${results}/seed${seed}"
 fi
