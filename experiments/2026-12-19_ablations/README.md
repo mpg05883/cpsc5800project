@@ -148,6 +148,16 @@ sbatch --test-only cli/2026-12-19_ablations/ablations_pathmnist.sh
 REAL=1 sbatch cli/2026-12-19_ablations/ablations_pathmnist.sh
 ```
 
+On `gpu_devel` (6 h cap, one queued job per user) a full-length PathMNIST
+variant needs about 5.5 h, so the grid runs as 4 jobs, two variants each
+(`JOB=1..4`, job 4 is short: add `--time=04:00:00`). Chain them so each one
+is submitted after the previous one ends:
+
+```bash
+CHAIN_SCRIPT=cli/2026-12-19_ablations/ablations_pathmnist_devel.sh CHAIN_VAR=JOB REAL=1 \
+    bash cli/2026-12-19_ablations/chain_seeds.sh 1 2 3 4
+```
+
 Slurm opens the log files before the script runs, so the `mkdir` must come
 first. A rerun also moves stale checkpoints of a failed variant aside.
 

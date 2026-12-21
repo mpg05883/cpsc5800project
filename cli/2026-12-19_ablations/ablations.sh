@@ -71,10 +71,18 @@ declare -A variant_flags=(
     [enc-v1]="--weights v1"
 )
 # Variants of each worker, balanced by cost: 3.25 and 3.5 SSCL runs.
+# WORKER0_VARIANTS and WORKER1_VARIANTS override them (space separated).
 worker_variants=(
-    "aug-crop-only aug-no-blur aug-no-jitter ep5"
-    "temp0.1 temp0.5 enc-v1 ep10"
+    "${WORKER0_VARIANTS:-aug-crop-only aug-no-blur aug-no-jitter ep5}"
+    "${WORKER1_VARIANTS:-temp0.1 temp0.5 enc-v1 ep10}"
 )
+# An unknown name would silently run the default configuration.
+for variant in ${worker_variants[0]} ${worker_variants[1]}; do
+    if [[ -z "${variant_flags[$variant]+x}" ]]; then
+        echo "Unknown variant: ${variant}" >&2
+        exit 1
+    fi
+done
 
 data_root="${DATA_ROOT:-$PWD/data}"
 results="experiments/${experiment}/results"

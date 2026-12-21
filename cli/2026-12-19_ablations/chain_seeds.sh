@@ -7,12 +7,17 @@
 #
 # Usage, from the project root:
 #   bash cli/2026-12-19_ablations/chain_seeds.sh [--after JOBID] SEED...
+# CHAIN_SCRIPT and CHAIN_VAR chain another script over another variable, for
+# example the PathMNIST devel jobs:
+#   CHAIN_SCRIPT=cli/2026-12-19_ablations/ablations_pathmnist_devel.sh \
+#   CHAIN_VAR=JOB bash cli/2026-12-19_ablations/chain_seeds.sh 1 2 3 4
 # --after waits for an already submitted job (for example seed 43) first.
 # REAL=1 (the default here) logs to W&B. POLL sets the seconds between
 # checks (default 120).
 
 set -euo pipefail
-script="cli/2026-12-19_ablations/ablations.sh"
+script="${CHAIN_SCRIPT:-cli/2026-12-19_ablations/ablations.sh}"
+var="${CHAIN_VAR:-SEED}"
 poll="${POLL:-120}"
 export REAL="${REAL:-1}"
 
@@ -29,7 +34,7 @@ if [[ ${#seeds[@]} -eq 0 ]]; then
     exit 1
 fi
 for seed in "${seeds[@]}"; do
-    [[ "$seed" =~ ^[0-9]+$ ]] || { echo "Bad seed: $seed" >&2; exit 1; }
+    [[ "$seed" =~ ^[A-Za-z0-9_.-]+$ ]] || { echo "Bad value: $seed" >&2; exit 1; }
 done
 [[ -f "$script" ]] || { echo "Run from the project root." >&2; exit 1; }
 mkdir -p experiments/2026-12-19_ablations/logs
@@ -59,7 +64,7 @@ fi
 for seed in "${seeds[@]}"; do
     job=""
     for try in 1 2 3; do
-        if job="$(SEED="$seed" sbatch --parsable "$script")"; then
+        if job="$(env "${var}=${seed}" sbatch --parsable "$script")"; then
             break
         fi
         log "sbatch failed for seed ${seed} (try ${try}). Retrying."
